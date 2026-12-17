@@ -11,6 +11,7 @@ class RouteNames {
 
   // Role areas
   static const ownerHome = '/owner';
+  static const recordVaccination = '/owner/vaccination/record';
   static const vetHome = '/vet';
   static const vetRegistration = '/vet/register';
   static const vetVerification = '/vet/verification';
