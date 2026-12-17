@@ -13,6 +13,7 @@ import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/vet_verification_pending_screen.dart';
 import '../../features/owner_home/presentation/screens/owner_home_screen.dart';
+import '../../features/vaccination/presentation/screens/record_vaccination_screen.dart';
 import '../../features/vet_home/presentation/screens/vet_home_screen.dart';
 import 'route_names.dart';
 
@@ -100,6 +101,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.ownerHome,
         builder: (_, _) => const OwnerHomeScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.recordVaccination,
+        builder: (_, _) => const RecordVaccinationScreen(),
       ),
       GoRoute(
         path: RouteNames.vetHome,
