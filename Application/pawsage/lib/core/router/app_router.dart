@@ -42,7 +42,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
     // Reset link se aane wale user ko yahin rehne do
     if (loc == RouteNames.setNewPassword) return null;
-
+    if (ref.read(vetRegistrationInProgressProvider)) return null;
     final auth = ref.read(currentUserProvider);
     if (auth.isLoading) {
       return loc == RouteNames.splash ? null : RouteNames.splash;

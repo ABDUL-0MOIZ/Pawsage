@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/cupertino.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 import '../../../../core/errors/app_exception.dart';
@@ -21,14 +22,21 @@ class AuthRepositoryImpl implements AuthRepository {
       throw AppException.from(e);
     }
   }
-
   @override
   Stream<AppUser?> watchCurrentUser() async* {
-    yield await getCurrentUser();
+    yield await _safeCurrentUser();
     await for (final state in _remote.authChanges) {
-      // Token refresh par dobara profile fetch ki zaroorat nahi
       if (state.event == AuthChangeEvent.tokenRefreshed) continue;
-      yield await getCurrentUser();
+      yield await _safeCurrentUser();
+    }
+  }
+
+  Future<AppUser?> _safeCurrentUser() async {
+    try {
+      return await getCurrentUser();
+    } catch (e) {
+      debugPrint('Profile fetch failed: $e');
+      return null;
     }
   }
 
@@ -36,11 +44,12 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AppUser?> getCurrentUser() => _guard(() async {
     final session = _remote.currentSession;
     if (session == null) return null;
-    final map = await _remote.fetchProfile(session.user.id);
+    final map = await _remote
+        .fetchProfile(session.user.id)
+        .timeout(const Duration(seconds: 10));
     if (map == null) return null;
     return UserModel.fromMap(map);
   });
-
   @override
   Future<void> signUpOwner({
     required String fullName,

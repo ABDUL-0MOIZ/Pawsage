@@ -123,8 +123,9 @@ class AuthRemoteDataSource {
   Future<Map<String, dynamic>?> fetchProfile(String userId) {
     return _client
         .from(DbTables.profiles)
-        .select('*, ${DbTables.vetProfiles}(verification_status)')
+        .select('*')
         .eq('id', userId)
         .maybeSingle();
   }
 }
+

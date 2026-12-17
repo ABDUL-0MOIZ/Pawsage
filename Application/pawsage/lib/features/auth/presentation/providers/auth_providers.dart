@@ -16,5 +16,17 @@ final authRepositoryProvider = Provider<AuthRepository>(
 
 /// Logged-in user (null = signed out). Router isi ko dekh kar redirect karta hai.
 final currentUserProvider = StreamProvider<AppUser?>(
-  (ref) => ref.watch(authRepositoryProvider).watchCurrentUser(),
+      (ref) => ref.watch(authRepositoryProvider).watchCurrentUser(),
+  retry: (retryCount, error) => null,
+);
+class VetRegistrationInProgress extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final vetRegistrationInProgressProvider =
+NotifierProvider<VetRegistrationInProgress, bool>(
+  VetRegistrationInProgress.new,
 );

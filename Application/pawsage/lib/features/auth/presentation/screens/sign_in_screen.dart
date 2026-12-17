@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/utils/snackbar.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_botton.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/error_banner.dart';
 import '../providers/auth_controller.dart';
 import '../widgets/auth_scaffold.dart';
 
@@ -22,6 +23,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
+  AppException? _error;
+
   @override
   void dispose() {
     _email.dispose();
@@ -31,12 +34,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    if (_error != null) setState(() => _error = null);
     if (!_formKey.currentState!.validate()) return;
 
     await ref.read(authControllerProvider.notifier).signIn(
-          email: _email.text,
-          password: _password.text,
-        );
+      email: _email.text,
+      password: _password.text,
+    );
   }
 
   @override
@@ -44,7 +48,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final loading = ref.watch(authControllerProvider).isLoading;
 
     ref.listen(authControllerProvider, (_, next) {
-      if (next.hasError) showAppSnackBar(context, next.error.toString());
+      if (next.hasError) {
+        setState(() => _error = AppException.from(next.error!));
+      }
     });
 
     final theme = Theme.of(context);
@@ -98,8 +104,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed:
-                    loading ? null : () => context.push(RouteNames.forgotPassword),
+                loading ? null : () => context.push(RouteNames.forgotPassword),
                 child: const Text('Forgot Password?'),
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: _error == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 12),
+                child: ErrorBanner.fromException(
+                  _error!,
+                  onClose: () => setState(() => _error = null),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -116,7 +136,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 Text("Don't have an account?", style: theme.textTheme.bodyMedium),
                 TextButton(
                   onPressed:
-                      loading ? null : () => context.push(RouteNames.signUp),
+                  loading ? null : () => context.push(RouteNames.signUp),
                   child: const Text('Create Account'),
                 ),
               ],
