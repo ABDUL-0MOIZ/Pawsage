@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/config/env.dart';
 import '../../../../core/constants/db_tabels.dart';
 
 /// Sirf Supabase calls. Koi business logic nahi.
@@ -45,7 +46,7 @@ class AuthRemoteDataSource {
     final result = await _client.auth.signUp(
       email: email,
       password: password,
-      data: {'full_name': fullName, 'phone': phone, 'requested_role': 'vet'},
+      data: {'full_name': fullName, 'phone': phone, 'requested_role': 'vet','role': 'vet'},
     );
     final user = result.user;
     if (user == null) {
@@ -113,9 +114,8 @@ class AuthRemoteDataSource {
 
   Future<void> signOut() => _client.auth.signOut();
 
-  Future<void> sendPasswordReset(String email) =>
-      _client.auth.resetPasswordForEmail(email);
-
+  Future<void> sendPasswordReset(String email) async => _client.auth
+      .resetPasswordForEmail(email, redirectTo: Env.passwordResetRedirect);
   Future<void> updatePassword(String newPassword) async {
     await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
@@ -127,5 +127,6 @@ class AuthRemoteDataSource {
         .eq('id', userId)
         .maybeSingle();
   }
+
 }
 

@@ -73,6 +73,25 @@ class AppException implements Exception {
           title: 'Too many attempts',
         );
       }
+      if (msg.contains('different from the old password')) {
+        return const AppException(
+          'Your new password must be different from your current one.',
+          title: 'Choose a new password',
+        );
+      }
+      if (msg.contains('session missing') || msg.contains('expired')) {
+        return const AppException(
+          'This reset link has expired or was already used. '
+              'Please request a new one.',
+          title: 'Link expired',
+        );
+      }
+      if (msg.contains('weak password') || msg.contains('at least')) {
+        return const AppException(
+          'Use at least 8 characters with a number and a special symbol.',
+          title: 'Weak password',
+        );
+      }
       return AppException(error.message);
     }
 

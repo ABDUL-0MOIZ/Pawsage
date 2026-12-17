@@ -124,7 +124,10 @@ class AuthRepositoryImpl implements AuthRepository {
           password: password,
         ),
       );
-
+  @override
+  Stream<void> get passwordRecoveryRequests => _remote.authChanges
+      .where((state) => state.event == AuthChangeEvent.passwordRecovery)
+      .map((_) {});
   @override
   Future<void> signOut() => _guard(_remote.signOut);
 

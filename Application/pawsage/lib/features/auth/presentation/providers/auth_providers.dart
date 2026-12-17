@@ -30,3 +30,13 @@ final vetRegistrationInProgressProvider =
 NotifierProvider<VetRegistrationInProgress, bool>(
   VetRegistrationInProgress.new,
 );
+
+class PasswordRecovery extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final passwordRecoveryProvider =
+NotifierProvider<PasswordRecovery, bool>(PasswordRecovery.new);

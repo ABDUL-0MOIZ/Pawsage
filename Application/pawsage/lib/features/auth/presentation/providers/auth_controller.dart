@@ -74,7 +74,11 @@ class AuthController extends AsyncNotifier<void> {
     bytes: bytes,
     contentType: contentType,
   );
+  Future<void> sendPasswordReset(String email) =>
+      _run(() => _repo.sendPasswordReset(email));
 
+  Future<void> updatePassword(String newPassword) =>
+      _run(() => _repo.updatePassword(newPassword));
   Future<void> signOut() => _run(_repo.signOut);
 
   Future<void> _run(Future<void> Function() action) async {

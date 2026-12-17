@@ -6,7 +6,7 @@ import '../entities/app_user.dart';
 abstract class AuthRepository {
   /// Login/logout par naya value deta hai. null = signed out.
   Stream<AppUser?> watchCurrentUser();
-
+  Stream<void> get passwordRecoveryRequests;
   Future<AppUser?> getCurrentUser();
 
   Future<void> signUpOwner({

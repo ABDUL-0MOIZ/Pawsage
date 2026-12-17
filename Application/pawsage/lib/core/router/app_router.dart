@@ -36,12 +36,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(currentUserProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
-
+  ref.listen(passwordRecoveryProvider, (_, _) => refresh.value++);
+  final recoverySub = ref
+      .read(authRepositoryProvider)
+      .passwordRecoveryRequests
+      .listen((_) => ref.read(passwordRecoveryProvider.notifier).set(true));
+  ref.onDispose(recoverySub.cancel);
   String? redirect(context, state) {
     final loc = state.matchedLocation;
 
     // Reset link se aane wale user ko yahin rehne do
-    if (loc == RouteNames.setNewPassword) return null;
+    // Reset link se aaya ho to Set New Password par hi rakho
+    if (ref.read(passwordRecoveryProvider)) {
+      return loc == RouteNames.setNewPassword ? null : RouteNames.setNewPassword;
+    }
     if (ref.read(vetRegistrationInProgressProvider)) return null;
     final auth = ref.read(currentUserProvider);
     if (auth.isLoading) {
