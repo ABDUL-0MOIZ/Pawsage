@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/router/route_names.dart';
 import '../../domain/entities/vaccination_pet.dart';
 import '../providers/vaccination_providers.dart';
 import '../widgets/selected_pet_card.dart';
 import '../widgets/vaccination_date_field.dart';
 
-/// S1-14: owner manually records a vaccination against one of their pets.
+/// Owner screen for manually recording a vaccination.
 class RecordVaccinationScreen extends ConsumerStatefulWidget {
   const RecordVaccinationScreen({super.key, this.pet});
 
@@ -24,9 +22,6 @@ class _RecordVaccinationScreenState
     extends ConsumerState<RecordVaccinationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _vaccineNameController = TextEditingController();
-  final _veterinarianController = TextEditingController();
-  final _clinicController = TextEditingController();
-  final _notesController = TextEditingController();
 
   VaccinationPet? _selectedPet;
   DateTime? _doseDate;
@@ -44,9 +39,6 @@ class _RecordVaccinationScreenState
   @override
   void dispose() {
     _vaccineNameController.dispose();
-    _veterinarianController.dispose();
-    _clinicController.dispose();
-    _notesController.dispose();
     super.dispose();
   }
 
@@ -65,6 +57,7 @@ class _RecordVaccinationScreenState
     final initial = isDoseDate
         ? (_doseDate ?? today)
         : (_nextDueDate ?? _doseDate ?? today);
+
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
@@ -74,6 +67,7 @@ class _RecordVaccinationScreenState
       lastDate: isDoseDate ? today : DateTime(2100),
       helpText: isDoseDate ? 'Select dose date' : 'Select next due date',
     );
+
     if (picked == null || !mounted) return;
 
     setState(() {
@@ -99,51 +93,52 @@ class _RecordVaccinationScreenState
     return petsAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 18),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child CircularProgressIndicator()),
       ),
-      error: (error, _) => _PetMessage(
-        icon: Icons.error_outline,
-        message: 'Could not load your pets. Please check your connection and retry.',
+      error: (_, __) => _PetMessage(
+        message: 'Could not load your pets. Please try again.',
         actionLabel: 'Retry',
         onAction: () => ref.invalidate(ownerPetsProvider),
       ),
       data: (pets) {
         if (pets.isEmpty) {
           return const _PetMessage(
-            icon: Icons.pets_outlined,
             message: 'No pet profile found. Add a pet before recording a vaccination.',
           );
         }
 
+        if (_selectedPet == null ||
+            !pets.any((pet) => pet.id == _selectedPet!.id)) {
+          _selectedPet = pets.first;
+        }
+
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DropdownButtonFormField<String>(
-              value: _selectedPet?.id,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Choose pet',
-                hintText: 'Select the pet for this vaccine',
-                prefixIcon: Icon(Icons.pets_outlined),
+            SelectedPetCard(pet: _selectedPet),
+            if (pets.length > 1) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedPet!.id,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Change pet',
+                  prefixIcon: Icon(Icons.pets_outlined),
+                ),
+                items: pets
+                    .map(
+                      (pet) => DropdownMenuItem<String>(
+                        value: pet.id,
+                        child: Text(pet.name),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (id) {
+                  if (id == null) return;
+                  setState(() {
+                    _selectedPet = pets.firstWhere((pet) => pet.id == id);
+                  });
+                },
               ),
-              items: pets.map((pet) {
-                return DropdownMenuItem<String>(
-                  value: pet.id,
-                  child: Text(pet.name, overflow: TextOverflow.ellipsis),
-                );
-              }).toList(),
-              onChanged: (id) {
-                if (id == null) return;
-                setState(() {
-                  _selectedPet = pets.firstWhere((pet) => pet.id == id);
-                });
-              },
-              validator: (_) =>
-                  _selectedPet == null ? 'Please choose a pet' : null,
-            ),
-            if (_selectedPet != null) ...[
-              const SizedBox(height: 10),
-              SelectedPetCard(pet: _selectedPet),
             ],
           ],
         );
@@ -153,6 +148,7 @@ class _RecordVaccinationScreenState
 
   Future<void> _onSave() async {
     final valid = _formKey.currentState?.validate() ?? false;
+
     setState(() {
       _doseDateError =
           _doseDate == null ? 'Please select the dose date' : null;
@@ -167,8 +163,8 @@ class _RecordVaccinationScreenState
         _selectedPet == null ||
         _doseDateError != null ||
         _nextDueDateError != null) {
-      if (_selectedPet == null && widget.pet == null) {
-        _showMessage('Please choose a pet before saving.');
+      if (_selectedPet == null) {
+        _showMessage('Please add or select a pet before saving.');
       }
       return;
     }
@@ -180,17 +176,12 @@ class _RecordVaccinationScreenState
             vaccineName: _vaccineNameController.text,
             doseDate: _doseDate!,
             nextDueDate: _nextDueDate,
-            veterinarianName: _veterinarianController.text,
-            clinicName: _clinicController.text,
-            notes: _notesController.text,
           );
+
       if (!mounted) return;
       ref.invalidate(vaccinationRecordsProvider);
-
       _vaccineNameController.clear();
-      _veterinarianController.clear();
-      _clinicController.clear();
-      _notesController.clear();
+
       setState(() {
         _doseDate = null;
         _nextDueDate = null;
@@ -202,9 +193,7 @@ class _RecordVaccinationScreenState
     } catch (error) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      _showMessage(
-        'Could not save vaccination. Please try again.',
-      );
+      _showMessage('Could not save vaccination. Please try again.');
       debugPrint('Manual vaccination save failed: $error');
     }
   }
@@ -215,6 +204,34 @@ class _RecordVaccinationScreenState
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  InputDecoration _inputDecoration(String hint) => InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: AppColors.inputFill,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: const BorderSide(color: AppColors.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: const BorderSide(color: AppColors.error),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final petsAsync = ref.watch(ownerPetsProvider);
@@ -223,7 +240,7 @@ class _RecordVaccinationScreenState
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
           child: Form(
             key: _formKey,
             child: Column(
@@ -231,51 +248,48 @@ class _RecordVaccinationScreenState
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.pets, color: AppColors.primary, size: 19),
-                    const SizedBox(width: 7),
+                    const Icon(Icons.pets, color: AppColors.primary, size: 17),
+                    const SizedBox(width: 6),
                     const Text(
                       'Pawsage',
                       style: TextStyle(
                         color: AppColors.primary,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        fontSize: 14,
                       ),
                     ),
                     const Spacer(),
                     TextButton(
                       onPressed: () => Navigator.of(context).maybePop(),
-                      child: const Text('Back'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(40, 32),
+                      ),
+                      child: const Text('Back', style: TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 13),
                 const Text(
                   'Record Vaccination',
                   style: TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Add a vaccine dose to your pet’s health record.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 13),
                 _buildPetSelection(petsAsync),
-                const SizedBox(height: 18),
+                const SizedBox(height: 13),
                 const _FieldLabel('Vaccine name'),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 TextFormField(
                   controller: _vaccineNameController,
                   textCapitalization: TextCapitalization.words,
                   maxLength: 120,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. Rabies, DHPP, FVRCP',
+                  style: const TextStyle(fontSize: 13),
+                  decoration: _inputDecoration('e.g. FVRCP').copyWith(
                     counterText: '',
                   ),
                   validator: (value) {
@@ -285,14 +299,14 @@ class _RecordVaccinationScreenState
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 VaccinationDateField(
                   label: 'Dose date',
                   value: _formatDate(_doseDate),
                   onTap: () => _pickDate(isDoseDate: true),
                   errorText: _doseDateError,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 VaccinationDateField(
                   label: 'Next due date',
                   optional: true,
@@ -300,100 +314,64 @@ class _RecordVaccinationScreenState
                   onTap: () => _pickDate(isDoseDate: false),
                   errorText: _nextDueDateError,
                 ),
-                const SizedBox(height: 18),
-                const _FieldLabel('Veterinarian name'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _veterinarianController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter veterinarian name (optional)',
+                const SizedBox(height: 12),
+                const Text(
+                  'This entry will be marked Owner-reported.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 10,
                   ),
                 ),
-                const SizedBox(height: 16),
-                const _FieldLabel('Clinic name'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _clinicController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter clinic name (optional)',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const _FieldLabel('Notes'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _notesController,
-                  minLines: 2,
-                  maxLines: 4,
-                  maxLength: 500,
-                  decoration: const InputDecoration(
-                    hintText: 'Add any useful details (optional)',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.info_outline,
-                          color: AppColors.primary, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'This entry will be marked as owner-reported.',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  height: 50,
+                  height: 46,
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _onSave,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor:
+                          AppColors.primary.withValues(alpha: 0.55),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                     child: _isSaving
                         ? const SizedBox(
-                            height: 20,
-                            width: 20,
+                            width: 19,
+                            height: 19,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Save Vaccination'),
+                        : const Text(
+                            'Save Vaccination',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Center(
                   child: TextButton(
                     onPressed: _isSaving
                         ? null
                         : () => _showMessage(
-                              'Vaccination card scanning will be added in the scan feature.',
+                              'Card scanning will be available in a future update.',
                             ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      textStyle: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     child: const Text('Scan a card instead'),
-                  ),
-                ),
-                Center(
-                  child: TextButton.icon(
-                    onPressed: _isSaving
-                        ? null
-                        : () => context.push(RouteNames.vaccinationSchedule),
-                    icon: const Icon(Icons.calendar_month_outlined, size: 17),
-                    label: const Text('View vaccination schedule'),
                   ),
                 ),
               ],
@@ -414,22 +392,20 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         label,
         style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       );
 }
 
 class _PetMessage extends StatelessWidget {
   const _PetMessage({
-    required this.icon,
     required this.message,
     this.actionLabel,
     this.onAction,
   });
 
-  final IconData icon;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -438,21 +414,21 @@ class _PetMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.primary),
-          const SizedBox(width: 10),
+          const Icon(Icons.pets_outlined, color: AppColors.primary, size: 20),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 12,
+                fontSize: 11,
               ),
             ),
           ),
