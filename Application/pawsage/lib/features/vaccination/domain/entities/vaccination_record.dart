@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 /// A saved vaccination entry with the pet name needed by the owner schedule.
 class VaccinationRecord {
   const VaccinationRecord({
@@ -28,19 +26,22 @@ class VaccinationRecord {
   final String recordSource;
   final bool isOwnerReported;
 
-  bool get hasDueDate => nextDueDate != null;
-
   bool get isOverdue {
     final due = nextDueDate;
-    return due != null && DateUtils.dateOnly(due).isBefore(
-      DateUtils.dateOnly(DateTime.now()),
-    );
+    if (due == null) return false;
+    final today = DateTime.now();
+    final dueDay = DateTime(due.year, due.month, due.day);
+    final todayDay = DateTime(today.year, today.month, today.day);
+    return dueDay.isBefore(todayDay);
   }
 
   bool get isDueToday {
     final due = nextDueDate;
-    return due != null &&
-        DateUtils.isSameDay(due, DateTime.now());
+    if (due == null) return false;
+    final today = DateTime.now();
+    return due.year == today.year &&
+        due.month == today.month &&
+        due.day == today.day;
   }
 
   factory VaccinationRecord.fromMap(Map<String, dynamic> map) {
