@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/db_tabels.dart';
 import '../../domain/entities/vaccination_pet.dart';
+import '../../domain/entities/vaccination_record.dart';
 
 class VaccinationRemoteDataSource {
   VaccinationRemoteDataSource(this._client);
@@ -36,7 +37,9 @@ class VaccinationRemoteDataSource {
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) {
-      throw const AuthException('Your session has expired. Please sign in again.');
+      throw const AuthException(
+        'Your session has expired. Please sign in again.',
+      );
     }
 
     await _client.from(DbTables.vaccinationRecords).insert({
@@ -51,6 +54,30 @@ class VaccinationRemoteDataSource {
       'is_owner_reported': true,
       'created_by': user.id,
     });
+  }
+
+  Future<List<VaccinationRecord>> getOwnerVaccinationRecords() async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw const AuthException(
+        'Please sign in to view vaccination records.',
+      );
+    }
+
+    final rows = await _client
+        .from(DbTables.vaccinationRecords)
+        .select(
+          'id, pet_id, vaccine_name, dose_date, next_due_date, '
+          'veterinarian_name, clinic_name, notes, record_source, '
+          'is_owner_reported, pet:pets!inner(name)',
+        )
+        .eq('created_by', user.id)
+        .order('next_due_date', ascending: true, nullsFirst: false)
+        .order('dose_date', ascending: false);
+
+    return rows
+        .map((row) => VaccinationRecord.fromMap(row))
+        .toList(growable: false);
   }
 
   String _dateOnly(DateTime value) =>
