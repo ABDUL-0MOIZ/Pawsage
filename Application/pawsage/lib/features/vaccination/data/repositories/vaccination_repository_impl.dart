@@ -1,0 +1,33 @@
+import '../../domain/entities/vaccination_pet.dart';
+import '../../domain/repositories/vaccination_repository.dart';
+import '../datasources/vaccination_remote_data_source.dart';
+
+class VaccinationRepositoryImpl implements VaccinationRepository {
+  VaccinationRepositoryImpl(this._remote);
+
+  final VaccinationRemoteDataSource _remote;
+
+  @override
+  Future<List<VaccinationPet>> getOwnerPets() => _remote.getOwnerPets();
+
+  @override
+  Future<void> saveManualVaccination({
+    required String petId,
+    required String vaccineName,
+    required DateTime doseDate,
+    DateTime? nextDueDate,
+    String? veterinarianName,
+    String? clinicName,
+    String? notes,
+  }) {
+    return _remote.saveManualVaccination(
+      petId: petId,
+      vaccineName: vaccineName,
+      doseDate: doseDate,
+      nextDueDate: nextDueDate,
+      veterinarianName: veterinarianName,
+      clinicName: clinicName,
+      notes: notes,
+    );
+  }
+}
