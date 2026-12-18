@@ -57,8 +57,7 @@ class VaccinationRemoteDataSource {
   }
 
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords() async {
-    final user = _client.auth.currentUser;
-    if (user == null) {
+    if (_client.auth.currentUser == null) {
       throw const AuthException(
         'Please sign in to view vaccination records.',
       );
