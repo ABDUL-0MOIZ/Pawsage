@@ -91,7 +91,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
                 const _SectionTitle('Vaccination records'),
                 const SizedBox(height: 10),
-                for (final record in records)
+                for (final record in withDueDate)
                   _VaccinationRecordCard(
                     record: record,
                     formatDate: _formatDate,
