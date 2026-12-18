@@ -23,7 +23,7 @@ class VaccinationDateField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          optional ? '$label · optional' : label,
+          optional ? '$label - optional' : label,
           style: const TextStyle(
             color: Color(0xFF24242A),
             fontSize: 13,
