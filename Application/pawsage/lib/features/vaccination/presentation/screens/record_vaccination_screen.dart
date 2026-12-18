@@ -332,7 +332,7 @@ class _RecordVaccinationScreenState
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       disabledBackgroundColor:
-                          AppColors.primary.withValues(alpha: 0.55),
+                          AppColors.primary.withOpacity(0.55),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
