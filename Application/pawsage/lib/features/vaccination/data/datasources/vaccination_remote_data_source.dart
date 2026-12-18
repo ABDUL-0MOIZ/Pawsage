@@ -71,7 +71,6 @@ class VaccinationRemoteDataSource {
           'veterinarian_name, clinic_name, notes, record_source, '
           'is_owner_reported, pet:pets!inner(name)',
         )
-        .eq('created_by', user.id)
         .order('next_due_date', ascending: true, nullsFirst: false)
         .order('dose_date', ascending: false);
 
