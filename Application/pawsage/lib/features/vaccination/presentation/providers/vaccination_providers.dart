@@ -1,0 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/config/supabse_clint.dart';
+import '../../data/datasources/vaccination_remote_data_source.dart';
+import '../../data/repositories/vaccination_repository_impl.dart';
+import '../../domain/entities/vaccination_pet.dart';
+import '../../domain/repositories/vaccination_repository.dart';
+
+final vaccinationRemoteDataSourceProvider =
+    Provider<VaccinationRemoteDataSource>(
+  (ref) => VaccinationRemoteDataSource(ref.watch(supabaseProvider)),
+);
+
+final vaccinationRepositoryProvider = Provider<VaccinationRepository>(
+  (ref) => VaccinationRepositoryImpl(
+    ref.watch(vaccinationRemoteDataSourceProvider),
+  ),
+);
+
+final ownerPetsProvider = FutureProvider<List<VaccinationPet>>(
+  (ref) => ref.watch(vaccinationRepositoryProvider).getOwnerPets(),
+);
