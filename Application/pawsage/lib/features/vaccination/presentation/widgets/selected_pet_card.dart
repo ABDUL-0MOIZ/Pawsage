@@ -10,33 +10,44 @@ class SelectedPetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedPet = pet;
+
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: selectedPet?.imageUrl == null
+            borderRadius: BorderRadius.circular(10),
+            child: selectedPet?.imageUrl == null ||
+                    selectedPet!.imageUrl!.isEmpty
                 ? Container(
                     width: 52,
                     height: 52,
                     color: const Color(0xFFE3F1EC),
-                    child: const Icon(Icons.pets, color: Color(0xFF0B4D3F)),
+                    child: const Icon(
+                      Icons.pets,
+                      color: Color(0xFF0B4D3F),
+                      size: 25,
+                    ),
                   )
                 : Image.network(
-                    selectedPet!.imageUrl!,
+                    selectedPet.imageUrl!,
                     width: 52,
                     height: 52,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
+                    errorBuilder: (_, __, ___) => Container(
                       width: 52,
                       height: 52,
                       color: const Color(0xFFE3F1EC),
-                      child: const Icon(Icons.pets, color: Color(0xFF0B4D3F)),
+                      child: const Icon(
+                        Icons.pets,
+                        color: Color(0xFF0B4D3F),
+                        size: 25,
+                      ),
                     ),
                   ),
           ),
@@ -47,20 +58,35 @@ class SelectedPetCard extends StatelessWidget {
               children: [
                 Text(
                   selectedPet?.name ?? 'No pet selected',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF24242A),
+                  ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
-                  selectedPet?.description ?? 'Choose a pet to record vaccination',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF777780)),
+                  selectedPet?.description ??
+                      'Choose a pet to record vaccination',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF777780),
+                  ),
                 ),
               ],
             ),
           ),
-          Text(
-            selectedPet == null ? 'Required' : 'Selected',
-            style: const TextStyle(
-              color: Color(0xFF0B4D3F), fontSize: 11, fontWeight: FontWeight.w600,
+          const SizedBox(width: 8),
+          const Text(
+            'Selected',
+            style: TextStyle(
+              color: Color(0xFF0B4D3F),
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
