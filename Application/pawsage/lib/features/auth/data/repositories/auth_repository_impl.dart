@@ -1,7 +1,9 @@
+
 import 'dart:typed_data';
 
-import 'package:flutter/cupertino.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthChangeEvent;
 
 import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/app_user.dart';
@@ -14,19 +16,25 @@ class AuthRepositoryImpl implements AuthRepository {
 
   final AuthRemoteDataSource _remote;
 
-  /// Har error ko AppException (user-friendly message) mein badalta hai.
+  // Converts errors into AppException.
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
     } catch (e) {
+      debugPrint('AuthRepository error: $e');
       throw AppException.from(e);
     }
   }
+
   @override
   Stream<AppUser?> watchCurrentUser() async* {
     yield await _safeCurrentUser();
+
     await for (final state in _remote.authChanges) {
-      if (state.event == AuthChangeEvent.tokenRefreshed) continue;
+      if (state.event == AuthChangeEvent.tokenRefreshed) {
+        continue;
+      }
+
       yield await _safeCurrentUser();
     }
   }
@@ -43,27 +51,33 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<AppUser?> getCurrentUser() => _guard(() async {
     final session = _remote.currentSession;
+
     if (session == null) return null;
+
     final map = await _remote
         .fetchProfile(session.user.id)
         .timeout(const Duration(seconds: 10));
+
     if (map == null) return null;
+
     return UserModel.fromMap(map);
   });
+
   @override
   Future<void> signUpOwner({
     required String fullName,
     required String email,
     required String phone,
     required String password,
-  }) => _guard(
-    () => _remote.signUp(
-      email: email.trim().toLowerCase(),
-      password: password,
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-    ),
-  );
+  }) =>
+      _guard(
+            () => _remote.signUp(
+          email: email.trim().toLowerCase(),
+          password: password,
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+        ),
+      );
 
   @override
   Future<String> createVetAccount({
@@ -71,14 +85,16 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String phone,
     required String password,
-  }) => _guard(
-    () => _remote.createVetAccount(
-      email: email.trim().toLowerCase(),
-      password: password,
-      fullName: fullName.trim(),
-      phone: phone.trim(),
-    ),
-  );
+  }) =>
+      _guard(
+            () => _remote.createVetAccount(
+          email: email.trim().toLowerCase(),
+          password: password,
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+        ),
+      );
+
 
   @override
   Future<void> submitVetApplication({
@@ -89,17 +105,19 @@ class AuthRepositoryImpl implements AuthRepository {
     required String licenseNumber,
     required String licenseAuthority,
     required List<String> documentPaths,
-  }) => _guard(
-    () => _remote.submitVetApplication(
-      clinicName: clinicName.trim(),
-      degree: degree.trim(),
-      university: university.trim(),
-      graduationYear: graduationYear.trim(),
-      licenseNumber: licenseNumber.trim(),
-      licenseAuthority: licenseAuthority.trim(),
-      documentPaths: documentPaths,
-    ),
-  );
+  }) {
+    return _guard(
+          () => _remote.submitVetApplication(
+        clinicName: clinicName.trim(),
+        degree: degree.trim(),
+        university: university.trim(),
+        graduationYear: graduationYear.trim(),
+        licenseNumber: licenseNumber.trim(),
+        licenseAuthority: licenseAuthority.trim(),
+        documentPaths: documentPaths,
+      ),
+    );
+  }
 
   @override
   Future<String> uploadVetDocument({
@@ -107,27 +125,35 @@ class AuthRepositoryImpl implements AuthRepository {
     required String fileName,
     required Uint8List bytes,
     required String contentType,
-  }) => _guard(
-    () => _remote.uploadVetDocument(
-      userId: userId,
-      fileName: fileName,
-      bytes: bytes,
-      contentType: contentType,
-    ),
-  );
+    required String docType,
+  }) =>
+      _guard(
+            () => _remote.uploadVetDocument(
+          userId: userId,
+          fileName: fileName,
+          bytes: bytes,
+          contentType: contentType,
+          docType: docType,
+        ),
+      );
 
   @override
-  Future<void> signIn({required String email, required String password}) =>
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) =>
       _guard(
-        () => _remote.signIn(
+            () => _remote.signIn(
           email: email.trim().toLowerCase(),
           password: password,
         ),
       );
+
   @override
   Stream<void> get passwordRecoveryRequests => _remote.authChanges
       .where((state) => state.event == AuthChangeEvent.passwordRecovery)
       .map((_) {});
+
   @override
   Future<void> signOut() => _guard(_remote.signOut);
 

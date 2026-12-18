@@ -96,21 +96,54 @@ class AppException implements Exception {
     }
 
     if (error is StorageException) {
-      return const AppException(
-        'File upload failed. Please try again.',
+      return AppException(
+        'File upload failed. Please try again.${_debugDetail(error.statusCode, error.message)}',
         title: 'Upload failed',
       );
     }
 
-    if (error is PostgrestException && error.code == '23505') {
-      return const AppException(
-        'This record already exists.',
-        title: 'Already exists',
-      );
-    }
+    if (error is PostgrestException) return _fromPostgrest(error);
 
     debugPrint('Unhandled error: $error');
     return const AppException('Please try again in a moment.');
+  }
+
+  /// Debug build mein asli wajah dikhao, release mein kabhi nahi.
+  static String _debugDetail(String? code, String message) =>
+      kDebugMode ? '\n($code: $message)' : '';
+
+  static AppException _fromPostgrest(PostgrestException e) {
+    final detail = _debugDetail(e.code, e.message);
+    switch (e.code) {
+      case '23505':
+        return AppException(
+          'This record already exists.$detail',
+          title: 'Already exists',
+        );
+      case '23502':
+        return AppException(
+          'A required detail is missing. Please check the form and try again.$detail',
+          title: 'Missing information',
+        );
+      case '23503':
+        return AppException(
+          'This record is linked to something that does not exist.$detail',
+          title: 'Invalid reference',
+        );
+      case '23514':
+        return AppException(
+          'One of the values is not allowed.$detail',
+          title: 'Invalid value',
+        );
+      case '42501':
+        return AppException(
+          'You do not have permission to do this.$detail',
+          title: 'Permission denied',
+        );
+      default:
+        debugPrint('Unhandled database error: ${e.code} ${e.message}');
+        return AppException('Please try again in a moment.$detail');
+    }
   }
 
   @override
