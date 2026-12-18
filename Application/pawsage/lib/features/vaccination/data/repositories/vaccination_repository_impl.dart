@@ -1,4 +1,5 @@
 import '../../domain/entities/vaccination_pet.dart';
+import '../../domain/entities/vaccination_record.dart';
 import '../../domain/repositories/vaccination_repository.dart';
 import '../datasources/vaccination_remote_data_source.dart';
 
@@ -30,4 +31,8 @@ class VaccinationRepositoryImpl implements VaccinationRepository {
       notes: notes,
     );
   }
+
+  @override
+  Future<List<VaccinationRecord>> getOwnerVaccinationRecords() =>
+      _remote.getOwnerVaccinationRecords();
 }
