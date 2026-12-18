@@ -64,49 +64,126 @@ class AuthRemoteDataSource {
     return user.id;
   }
 
+
   Future<void> submitVetApplication({
     required String clinicName,
     required String degree,
     required String university,
-    required String graduationYear,
     required String licenseNumber,
     required String licenseAuthority,
-    required List<String> documentPaths,
+     required String graduationYear,
+    List<String>? documentPaths,
   }) async {
     final user = _client.auth.currentUser;
+
     if (user == null) {
-      throw const AuthException('Please sign in to submit your application.');
+      throw Exception('Your session expired. Please sign in again.');
     }
-    await _client.from(DbTables.vetProfiles).insert({
-      'id': user.id,
-      'clinic_name': clinicName,
-      'degree': degree,
-      'university': university,
-      'graduation_year': int.parse(graduationYear),
-      'license_number': licenseNumber,
-      'license_authority': licenseAuthority,
-      'verification_status': 'pending',
-      'document_paths': documentPaths,
-    });
+
+    final userId = user.id;
+
+    final profile = await _client
+        .from(DbTables.profiles)
+        .select('role')
+        .eq('id', userId)
+        .single();
+
+    if (profile['role'] != 'vet') {
+      throw Exception('This account is not registered as a veterinarian.');
+    }
+
+    final existing = await _client
+        .from('vet_profiles')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+    final applicationData = {
+      'user_id': userId,
+      'degree_name': degree.trim(),
+      'university': university.trim(),
+      'license_number': licenseNumber.trim(),
+      'license_authority': licenseAuthority.trim(),
+      'clinic_name': clinicName.trim(),
+      'graduation_year': int.tryParse(graduationYear.trim()),
+    };
+
+    if (existing == null) {
+      await _client.from('vet_profiles').insert({
+        ...applicationData,
+        'verification_status': 'pending',
+      });
+    } else {
+      // Existing application update: verification status ko touch nahi karna.
+      await _client
+          .from('vet_profiles')
+          .update(applicationData)
+          .eq('user_id', userId);
+    }
   }
+
 
   Future<String> uploadVetDocument({
     required String userId,
     required String fileName,
     required Uint8List bytes,
     required String contentType,
+    required String docType,
   }) async {
-    final safeName = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final path = '$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
-    await _client.storage
-        .from(DbTables.vetDocuments)
-        .uploadBinary(
-          path,
-          bytes,
-          fileOptions: FileOptions(contentType: contentType, upsert: false),
-        );
-    return path;
+    final currentUser = _client.auth.currentUser;
+
+    if (currentUser == null || currentUser.id != userId) {
+      throw Exception('Please sign in again before uploading documents.');
+    }
+
+    const allowedTypes = {
+      'degree',
+      'license',
+      'clinic_registration',
+    };
+
+    if (!allowedTypes.contains(docType)) {
+      throw ArgumentError('Invalid document type: $docType');
+    }
+
+    final safeName = fileName.replaceAll(
+      RegExp(r'[^a-zA-Z0-9._-]'),
+      '_',
+    );
+
+    final path =
+        '$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+
+    final bucket = _client.storage.from(StorageBuckets.vetDocuments);
+
+    await bucket.uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(
+        contentType: contentType,
+        upsert: false,
+      ),
+    );
+
+    try {
+      await _client.from(DbTables.vetDocuments).insert({
+        'vet_id': userId,
+        'doc_type': docType,
+        'file_path': path,
+      });
+
+      return path;
+    } catch (_) {
+      // Database insert fail ho to uploaded file bhi clean karo.
+      try {
+        await bucket.remove([path]);
+      } catch (_) {
+        // Original database error preserve karo.
+      }
+      rethrow;
+    }
   }
+
 
   Future<void> signIn({required String email, required String password}) async {
     await _client.auth.signInWithPassword(email: email, password: password);
@@ -120,12 +197,19 @@ class AuthRemoteDataSource {
     await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
 
-  Future<Map<String, dynamic>?> fetchProfile(String userId) {
-    return _client
+
+
+  Future<Map<String, dynamic>?> fetchProfile(String userId) async {
+    final response = await _client
         .from(DbTables.profiles)
-        .select('*')
+        .select('''
+        *,
+        vet_profiles!vet_profiles_user_id_fkey(*)
+      ''')
         .eq('id', userId)
         .maybeSingle();
+
+    return response;
   }
 
 }

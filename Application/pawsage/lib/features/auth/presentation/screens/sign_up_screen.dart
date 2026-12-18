@@ -28,13 +28,21 @@ class SignUpScreen extends ConsumerStatefulWidget {
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
+
 class _RegistrationDocument {
-  const _RegistrationDocument(this.name, this.bytes, this.extension);
+  const _RegistrationDocument(
+      this.name,
+      this.bytes,
+      this.extension, {
+        this.docType = 'degree',
+      });
 
   final String name;
   final Uint8List bytes;
   final String extension;
+  final String docType;
 }
+
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _formKeys = List.generate(3, (_) => GlobalKey<FormState>());
@@ -119,81 +127,122 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     setState(() => _documentsMissing = _documents.isEmpty);
   }
 
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (_error != null) setState(() => _error = null);
+
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+
     if (!_formKeys[_step].currentState!.validate()) return;
+
     if (_role == UserRole.vet && _step < 2) {
       setState(() => _step++);
       return;
     }
+
     setState(() {
       _consentMissing = !_consent;
-      _documentsMissing = _role == UserRole.vet && _documents.isEmpty;
+      _documentsMissing =
+          _role == UserRole.vet && _documents.isEmpty;
     });
+
     if (!_consent || _documentsMissing) return;
 
     final controller = ref.read(authControllerProvider.notifier);
+
+    // OWNER REGISTRATION
     if (_role == UserRole.owner) {
-      await controller.signUpOwner(
-        fullName: _name.text,
-        email: _email.text,
-        phone: _phone.text,
-        password: _password.text,
-      );
+      try {
+        await controller.signUpOwner(
+          fullName: _name.text.trim(),
+          email: _email.text.trim(),
+          phone: _phone.text.trim(),
+          password: _password.text,
+        );
+      } catch (error) {
+        if (mounted) {
+          setState(() => _error = AppException.from(error));
+        }
+      }
       return;
     }
 
-    // Account bante hi session mil jata hai aur router is screen ko replace kar
-    // deta. Jab tak application submit na ho, router ko redirect se roke rakho.
-    final inProgress = ref.read(vetRegistrationInProgressProvider.notifier);
+    // VET REGISTRATION
+    final inProgress =
+    ref.read(vetRegistrationInProgressProvider.notifier);
+
     setState(() => _vetSubmitting = true);
     inProgress.set(true);
+
     try {
-      // Pehle se logged in ho (application-only ya retry) to account dobara nahi
+
+      // Existing logged-in vet account reuse
       final existing = ref.read(currentUserProvider).value;
-      final userId =
-          existing?.id ??
-              await controller.createVetAccount(
-                fullName: _name.text,
-                email: _email.text,
-                phone: _phone.text,
-                password: _password.text,
-              );
-      final paths = <String>[];
+
+      final userId = existing?.id ??
+          await controller.createVetAccount(
+            fullName: _name.text.trim(),
+            email: _email.text.trim(),
+            phone: _phone.text.trim(),
+            password: _password.text,
+          );
+
+      // STEP 1: Submit application FIRST
+      // This creates the vet_profiles row.
+      await controller.submitVetApplication(
+        clinicName: _clinic.text.trim(),
+        degree: _degree.text.trim(),
+        university: _university.text.trim(),
+        graduationYear: _graduationYear.text.trim(),
+        licenseNumber: _license.text.trim(),
+        licenseAuthority: _authority.text.trim(),
+        documentPaths: const [],
+      );
+
+      // STEP 2: Upload documents AFTER vet_profiles exists
       for (final document in _documents) {
-        paths.add(
-          await controller.uploadVetDocument(
-            userId: userId,
-            fileName: document.name,
-            bytes: document.bytes,
-            contentType: _contentType(document.extension),
-          ),
+        await controller.uploadVetDocument(
+          userId: userId,
+          fileName: document.name,
+          bytes: document.bytes,
+          contentType: _contentType(document.extension),
+          docType: document.docType,
         );
       }
-      await controller.submitVetApplication(
-        clinicName: _clinic.text,
-        degree: _degree.text,
-        university: _university.text,
-        graduationYear: _graduationYear.text,
-        licenseNumber: _license.text,
-        licenseAuthority: _authority.text,
-        documentPaths: paths,
-      );
+
+
+
       inProgress.set(false);
+
       ref.invalidate(currentUserProvider);
       await ref.read(currentUserProvider.future);
-      if (mounted) {
-        showAppSnackBar(context, 'Application submitted for admin review.');
-        context.go(RouteNames.vetVerification);
-      }
+
+      if (!mounted) return;
+
+      showAppSnackBar(
+        context,
+        'Application submitted for admin review.',
+      );
+
+      context.go(RouteNames.vetVerification);
+
     } catch (error) {
       inProgress.set(false);
-      if (mounted) setState(() => _error = AppException.from(error));
+
+      if (mounted) {
+        setState(() {
+          _error = AppException.from(error);
+        });
+      }
     } finally {
-      if (mounted) setState(() => _vetSubmitting = false);
+      if (mounted) {
+        setState(() => _vetSubmitting = false);
+      }
     }
   }
+
 
   String _contentType(String extension) => switch (extension) {
     'pdf' => 'application/pdf',
@@ -332,16 +381,48 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         icon: const Icon(Icons.upload_file),
         label: const Text('Choose documents'),
       ),
+
       for (final (index, document) in _documents.indexed)
         ListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.description_outlined),
           title: Text(document.name),
+          subtitle: DropdownButton<String>(
+            value: document.docType,
+            isExpanded: true,
+            items: const [
+              DropdownMenuItem(
+                value: 'degree',
+                child: Text('Degree certificate'),
+              ),
+              DropdownMenuItem(
+                value: 'license',
+                child: Text('Veterinary license'),
+              ),
+              DropdownMenuItem(
+                value: 'clinic_registration',
+                child: Text('Clinic registration'),
+              ),
+            ],
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() {
+                _documents[index] = _RegistrationDocument(
+                  document.name,
+                  document.bytes,
+                  document.extension,
+                  docType: value,
+                );
+              });
+            },
+          ),
           trailing: IconButton(
             tooltip: 'Remove ${document.name}',
             icon: const Icon(Icons.close),
-            onPressed: () => setState(() => _documents.removeAt(index)),
+            onPressed: () => setState(() {
+              _documents.removeAt(index);
+            }),
           ),
         ),
       if (_documentsMissing)

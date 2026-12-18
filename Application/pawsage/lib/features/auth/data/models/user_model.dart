@@ -25,19 +25,22 @@ class UserModel extends AppUser {
     } else if (vet is Map) {
       vetMap = Map<String, dynamic>.from(vet);
     }
+    final hasVetApplication =
+        role == UserRole.vet && vetMap != null;
 
+    final vetStatus = vetMap == null
+        ? null
+        : VerificationStatus.fromString(
+      vetMap['verification_status'] as String?,
+    );
     return UserModel(
       id: map['id'] as String,
       email: (map['email'] as String?) ?? '',
       fullName: (map['full_name'] as String?) ?? '',
       phone: map['phone'] as String?,
       role: role,
-      vetStatus: role == UserRole.vet && vetMap != null
-          ? VerificationStatus.fromString(
-              vetMap['verification_status'] as String?,
-            )
-          : null,
-      hasVetApplication: role != UserRole.vet || vetMap != null,
+      hasVetApplication: hasVetApplication,
+      vetStatus: vetStatus,
     );
   }
 }
