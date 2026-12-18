@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/router/route_names.dart';
 import '../../domain/entities/vaccination_pet.dart';
 import '../providers/vaccination_providers.dart';
 import '../widgets/selected_pet_card.dart';
@@ -183,6 +185,7 @@ class _RecordVaccinationScreenState
             notes: _notesController.text,
           );
       if (!mounted) return;
+      ref.invalidate(vaccinationRecordsProvider);
 
       _vaccineNameController.clear();
       _veterinarianController.clear();
@@ -382,6 +385,15 @@ class _RecordVaccinationScreenState
                               'Vaccination card scanning will be added in the scan feature.',
                             ),
                     child: const Text('Scan a card instead'),
+                  ),
+                ),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _isSaving
+                        ? null
+                        : () => context.push(RouteNames.vaccinationSchedule),
+                    icon: const Icon(Icons.calendar_month_outlined, size: 17),
+                    label: const Text('View vaccination schedule'),
                   ),
                 ),
               ],
