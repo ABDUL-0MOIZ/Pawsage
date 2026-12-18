@@ -87,6 +87,8 @@ class _AppTextFieldState extends State<AppTextField> {
             decoration: InputDecoration(
               hintText: widget.hint,
               helperText: widget.helperText,
+              helperMaxLines: 6,
+              errorMaxLines: 6,
               prefixIcon: widget.prefixIcon == null
                   ? null
                   : Icon(widget.prefixIcon, color: AppColors.textSecondary),
