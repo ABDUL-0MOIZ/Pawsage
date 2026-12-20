@@ -1,0 +1,8 @@
+/// Values `--dart-define-from-file=env.json` se aati hain.
+/// Run: flutter run --dart-define-from-file=env.json
+class Env {
+  Env._();
+
+  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const supabaseAnonKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+}
