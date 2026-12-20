@@ -129,13 +129,13 @@ class _ScanVaccinationCardScreenState
           .hasMatch(value);
 
   DateTime? _extractDate(String text) {
-    final patterns = [
+    final numericPatterns = [
       RegExp(r'\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b'),
       RegExp(r'\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b'),
     ];
 
-    for (var i = 0; i < patterns.length; i++) {
-      final match = patterns[i].firstMatch(text);
+    for (var i = 0; i < numericPatterns.length; i++) {
+      final match = numericPatterns[i].firstMatch(text);
       if (match == null) continue;
       final first = int.parse(match.group(1)!);
       final second = int.parse(match.group(2)!);
@@ -143,16 +143,45 @@ class _ScanVaccinationCardScreenState
       final year = i == 0 ? first : third;
       final month = second;
       final day = i == 0 ? third : first;
-      if (year < 2000 || year > DateTime.now().year ||
-          month < 1 || month > 12 || day < 1 || day > 31) {
-        continue;
-      }
-      final date = DateTime(year, month, day);
-      if (date.year == year && date.month == month && date.day == day) {
-        return date;
-      }
+      final date = _validDate(year, month, day);
+      if (date != null) return date;
+    }
+
+    // Printed cards often use dates such as "12 Dec 2026" or "Dec 12, 2026".
+    const monthNumbers = {
+      'jan': 1, 'january': 1, 'feb': 2, 'february': 2,
+      'mar': 3, 'march': 3, 'apr': 4, 'april': 4,
+      'may': 5, 'jun': 6, 'june': 6, 'jul': 7, 'july': 7,
+      'aug': 8, 'august': 8, 'sep': 9, 'sept': 9, 'september': 9,
+      'oct': 10, 'october': 10, 'nov': 11, 'november': 11,
+      'dec': 12, 'december': 12,
+    };
+    final monthPattern = RegExp(
+      r'\b(\d{1,2})\s+([A-Za-z]{3,9})\.?[,]?\s+(\d{4})\b'
+      r'|\b([A-Za-z]{3,9})\.?\s+(\d{1,2})[,]?\s+(\d{4})\b',
+      caseSensitive: false,
+    );
+    for (final match in monthPattern.allMatches(text)) {
+      final day = int.tryParse(match.group(1) ?? match.group(5) ?? '');
+      final monthName = (match.group(2) ?? match.group(4) ?? '').toLowerCase();
+      final year = int.tryParse(match.group(3) ?? match.group(6) ?? '');
+      final month = monthNumbers[monthName];
+      if (day == null || month == null || year == null) continue;
+      final date = _validDate(year, month, day);
+      if (date != null) return date;
     }
     return null;
+  }
+
+  DateTime? _validDate(int year, int month, int day) {
+    if (year < 2000 || year > DateTime.now().year ||
+        month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    return date.year == year && date.month == month && date.day == day
+        ? date
+        : null;
   }
 
   String _formatDate(DateTime? date) {
