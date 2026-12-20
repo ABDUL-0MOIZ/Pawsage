@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/router/route_names.dart';
 import '../../domain/entities/vaccination_record.dart';
-import '../../data/services/vaccination_reminder_service.dart';
 import '../providers/vaccination_providers.dart';
 
 /// S1-15: displays vaccination history and upcoming due dates for owner pets.
