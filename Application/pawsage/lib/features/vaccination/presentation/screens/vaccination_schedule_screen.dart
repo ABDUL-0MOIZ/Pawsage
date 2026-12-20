@@ -5,11 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/router/route_names.dart';
 import '../../domain/entities/vaccination_record.dart';
+import '../../data/services/vaccination_reminder_service.dart';
 import '../providers/vaccination_providers.dart';
 
 /// S1-15: displays vaccination history and upcoming due dates for owner pets.
 class VaccinationScheduleScreen extends ConsumerWidget {
-  const VaccinationScheduleScreen({super.key});
+  const VaccinationScheduleScreen({super.key, this.petId});
+
+  final String? petId;
 
   String _formatDate(DateTime date) {
     const months = [
@@ -30,7 +33,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         title: const Text(
-          'Vaccination Schedule',
+          petId == null ? 'Vaccination Schedule' : 'Pet Vaccination Schedule',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
@@ -59,21 +62,30 @@ class VaccinationScheduleScreen extends ConsumerWidget {
           onAction: () => ref.invalidate(vaccinationRecordsProvider),
         ),
         data: (records) {
-          if (records.isEmpty) {
+          final visibleRecords = petId == null
+              ? records
+              : records.where((record) => record.petId == petId).toList();
+
+          if (visibleRecords.isEmpty) {
             return _ScheduleMessage(
               icon: Icons.vaccines_outlined,
-              title: 'No vaccinations recorded yet',
-              message:
-                  'Your pets’ vaccination history and next due dates will appear here.',
+              title: petId == null
+                  ? 'No vaccinations recorded yet'
+                  : 'No vaccination records found for this pet',
+              message: petId == null
+                  ? 'Your pets’ vaccination history and next due dates will appear here.'
+                  : 'This pet does not have any saved vaccination records yet.',
               actionLabel: 'Record vaccination',
               onAction: () => context.push(RouteNames.recordVaccination),
             );
           }
 
-          final withDueDate =
-              records.where((record) => record.nextDueDate != null).toList();
-          final withoutDueDate =
-              records.where((record) => record.nextDueDate == null).toList();
+          final withDueDate = visibleRecords
+              .where((record) => record.nextDueDate != null)
+              .toList();
+          final withoutDueDate = visibleRecords
+              .where((record) => record.nextDueDate == null)
+              .toList();
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -84,11 +96,40 @@ class VaccinationScheduleScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
               children: [
                 _ScheduleSummary(
-                  total: records.length,
+                  total: visibleRecords.length,
                   upcoming: withDueDate.length,
                   missing: withoutDueDate.length,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final count = await ref
+                          .read(vaccinationReminderServiceProvider)
+                          .syncReminders(records, requestPermission: true);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(count == 0
+                                ? 'No future vaccination reminders to schedule, or notification permission was denied.'
+                                : '$count vaccination reminder(s) scheduled.'),
+                          ),
+                        );
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Could not schedule reminders. Please try again.'),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: const Text('Enable vaccination reminders'),
+                ),
+                const SizedBox(height: 18),
                 const _SectionTitle('Vaccination records'),
                 const SizedBox(height: 10),
                 for (final record in withDueDate)
