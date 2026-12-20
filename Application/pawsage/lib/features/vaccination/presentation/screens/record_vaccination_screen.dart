@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'scan_vaccination_card_screen.dart';
+
 import '../../../../core/constants/app_colors.dart';
 import '../../domain/entities/vaccination_pet.dart';
 import '../providers/vaccination_providers.dart';
@@ -144,6 +146,30 @@ class _RecordVaccinationScreenState
         );
       },
     );
+  }
+
+  Future<void> _scanVaccinationCard() async {
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => const ScanVaccinationCardScreen(),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+    final vaccineName = result['vaccineName'] as String?;
+    final doseDate = result['doseDate'] as DateTime?;
+
+    setState(() {
+      if (vaccineName != null && vaccineName.trim().isNotEmpty) {
+        _vaccineNameController.text = vaccineName;
+      }
+      if (doseDate != null) {
+        _doseDate = DateUtils.dateOnly(doseDate);
+        _doseDateError = null;
+      }
+    });
+
+    _showMessage('Scanned details added. Please review before saving.');
   }
 
   Future<void> _onSave() async {
@@ -377,11 +403,7 @@ class _RecordVaccinationScreenState
                 const SizedBox(height: 2),
                 Center(
                   child: TextButton(
-                    onPressed: _isSaving
-                        ? null
-                        : () => _showMessage(
-                              'Card scanning will be available in a future update.',
-                            ),
+                    onPressed: _isSaving ? null : _scanVaccinationCard,
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       textStyle: const TextStyle(
