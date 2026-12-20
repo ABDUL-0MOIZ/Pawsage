@@ -31,7 +31,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        title: const Text(
+        title: Text(
           petId == null ? 'Vaccination Schedule' : 'Pet Vaccination Schedule',
           style: TextStyle(
             color: AppColors.textPrimary,
@@ -115,7 +115,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                           ),
                         );
                       }
-                    } catch (error) {
+                    } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
