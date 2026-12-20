@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'scan_vaccination_card_screen.dart';
-
 import '../../../../core/constants/app_colors.dart';
 import '../../domain/entities/vaccination_pet.dart';
 import '../providers/vaccination_providers.dart';
 import '../widgets/selected_pet_card.dart';
 import '../widgets/vaccination_date_field.dart';
+import 'scan_vaccination_card_screen.dart';
 
 /// Owner screen for manually recording a vaccination.
 class RecordVaccinationScreen extends ConsumerStatefulWidget {
