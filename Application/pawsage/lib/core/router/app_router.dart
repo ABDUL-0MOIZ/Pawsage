@@ -15,8 +15,11 @@ import '../../features/auth/presentation/screens/vet_verification_pending_screen
 import '../../features/owner_home/presentation/screens/owner_home_screen.dart';
 import '../../features/vaccination/presentation/screens/record_vaccination_screen.dart';
 import '../../features/vaccination/presentation/screens/vaccination_schedule_screen.dart';
+import '../../features/vaccination/data/services/vaccination_reminder_service.dart';
 import '../../features/vet_home/presentation/screens/vet_home_screen.dart';
 import 'route_names.dart';
+
+final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Role (aur vet ke liye approval status) ke hisab se home screen.
 String homeFor(AppUser user) {
@@ -84,6 +87,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   }
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: RouteNames.splash,
     refreshListenable: refresh,
     redirect: redirect,
@@ -109,7 +113,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RouteNames.vaccinationSchedule,
-        builder: (_, _) => const VaccinationScheduleScreen(),
+        builder: (_, state) => VaccinationScheduleScreen(
+          petId: state.uri.queryParameters['petId'],
+        ),
       ),
       GoRoute(
         path: RouteNames.vetHome,
