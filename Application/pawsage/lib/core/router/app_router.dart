@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,7 +15,6 @@ import '../../features/auth/presentation/screens/vet_verification_pending_screen
 import '../../features/owner_home/presentation/screens/owner_home_screen.dart';
 import '../../features/vaccination/presentation/screens/record_vaccination_screen.dart';
 import '../../features/vaccination/presentation/screens/vaccination_schedule_screen.dart';
-import '../../features/vaccination/data/services/vaccination_reminder_service.dart';
 import '../../features/vet_home/presentation/screens/vet_home_screen.dart';
 import 'route_names.dart';
 
