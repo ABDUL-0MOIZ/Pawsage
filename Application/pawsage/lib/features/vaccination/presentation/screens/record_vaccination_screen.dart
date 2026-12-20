@@ -180,6 +180,24 @@ class _RecordVaccinationScreenState
 
       if (!mounted) return;
       ref.invalidate(vaccinationRecordsProvider);
+      var successMessage = 'Vaccination saved successfully.';
+      if (_nextDueDate != null) {
+        try {
+          final records = await ref
+              .read(vaccinationRepositoryProvider)
+              .getOwnerVaccinationRecords();
+          final scheduledCount = await ref
+              .read(vaccinationReminderServiceProvider)
+              .syncReminders(records, requestPermission: true);
+          if (scheduledCount > 0) {
+            successMessage =
+                'Vaccination saved. $scheduledCount reminder(s) scheduled.';
+          }
+        } catch (reminderError) {
+          debugPrint('Vaccination reminder scheduling failed: $reminderError');
+        }
+      }
+      if (!mounted) return;
       _vaccineNameController.clear();
 
       setState(() {
@@ -189,7 +207,7 @@ class _RecordVaccinationScreenState
         _nextDueDateError = null;
         _isSaving = false;
       });
-      _showMessage('Vaccination saved successfully.');
+      _showMessage(successMessage);
     } catch (error) {
       if (!mounted) return;
       setState(() => _isSaving = false);
