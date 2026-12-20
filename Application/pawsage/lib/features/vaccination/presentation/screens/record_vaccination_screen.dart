@@ -94,7 +94,7 @@ class _RecordVaccinationScreenState
     return petsAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 18),
-        child: Center(child CircularProgressIndicator()),
+        child: Center(child: CircularProgressIndicator()),
       ),
       error: (_, __) => _PetMessage(
         message: 'Could not load your pets. Please try again.',
