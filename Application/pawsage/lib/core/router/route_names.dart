@@ -3,13 +3,11 @@ class RouteNames {
 
   static const splash = '/';
 
-  // Public (login se pehle)
   static const signIn = '/sign-in';
   static const signUp = '/sign-up';
   static const forgotPassword = '/forgot-password';
   static const setNewPassword = '/set-new-password';
 
-  // Role areas
   static const ownerHome = '/owner';
   static const recordVaccination = '/owner/vaccination/record';
   static const vaccinationSchedule = '/owner/vaccination/schedule';
