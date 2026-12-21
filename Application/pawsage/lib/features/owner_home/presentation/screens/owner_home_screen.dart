@@ -1,3 +1,4 @@
+import '../../../vaccination/presentation/providers/vaccination_providers.dart';
 import '../../../health_records/presentation/screens/pet_timeline_screen.dart';
 import '../../../vaccination/domain/entities/vaccination_pet.dart';
 import '../../../vaccination/presentation/screens/vaccination_schedule_screen.dart';
@@ -251,9 +252,11 @@ class _WorkspaceState extends State<OwnerWorkspace> {
           label: 'Profile',
         ),
       ],
-      centerLabel: 'Symptom Check',
-      centerIcon: Icons.healing,
-      onCenterTap: () => showComingSoon(context, 'Symptom check'),
+      centerLabel: 'Add Pet',
+      centerIcon: Icons.add,
+      onCenterTap: () {
+        if (!loading && error == null) go(_Page.add);
+      },
     );
   }
 
@@ -320,6 +323,3 @@ class _WorkspaceState extends State<OwnerWorkspace> {
         ),
       );
 }
-
-
-

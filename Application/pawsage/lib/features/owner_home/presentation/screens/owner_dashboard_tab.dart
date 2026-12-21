@@ -105,7 +105,20 @@ class _Content extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.vaccines_outlined, color: AppColors.primary),
               title: const Text('Vaccination Schedule'),
-              subtitle: Text('View or record doses for ${selected!.name}'),
+              subtitle: Consumer(builder: (context, ref, _) {
+                final records = ref.watch(vaccinationRecordsProvider);
+                final pet = selected!;
+                if (records.hasError) return const Text('Open schedule to retry');
+                if (records.isLoading) return const Text('Loading vaccinations…');
+                final doses = records.requireValue
+                    .where((r) => r.petId == pet.id)
+                    .toList();
+                if (doses.isEmpty) return Text('Record the first dose for ${pet.name}');
+                final due = doses.where((r) => r.nextDueDate != null).firstOrNull;
+                if (due == null) return const Text('No due date recorded');
+                final label = due.isOverdue ? 'Overdue' : due.isDueToday ? 'Due today' : 'Due';
+                return Text('${due.vaccineName} · $label ${formatDate(due.nextDueDate!)}');
+              }),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => workspace.openVaccines(selected!.id),
             ),
@@ -395,6 +408,3 @@ class _Photo extends StatelessWidget {
     );
   }
 }
-
-
-
