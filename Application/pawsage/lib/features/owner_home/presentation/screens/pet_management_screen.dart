@@ -96,9 +96,11 @@ class _WorkspaceState extends State<OwnerWorkspace> {
       if (!mounted) return;
       setState(() {
         pets = result;
-        if (!pets.any((p) => p.id == selected)) {
+        if (selected != null && !pets.any((p) => p.id == selected)) {
           selected = pets.firstOrNull?.id;
           stack.removeRange(1, stack.length);
+        } else if (selected == null) {
+          selected = pets.firstOrNull?.id;
         }
         loading = false;
       });
