@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/supabse_clint.dart';
@@ -19,6 +20,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
   String? error;
   List<Map<String, dynamic>> profiles = [];
   List<Map<String, dynamic>> vets = [];
+  List<Map<String, dynamic>> vetDocuments = [];
   int pets = 0;
 
   @override
@@ -33,11 +35,13 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
       final db = ref.read(supabaseProvider);
       final p = await db.from('profiles').select().order('created_at', ascending: false);
       final v = await db.from('vet_profiles').select().order('created_at', ascending: false);
+      final docs = await db.from('vet_documents').select().order('created_at', ascending: true);
       final petRows = await db.from('pets').select('id');
       if (!mounted) return;
       setState(() {
         profiles = List<Map<String, dynamic>>.from(p);
         vets = List<Map<String, dynamic>>.from(v);
+        vetDocuments = List<Map<String, dynamic>>.from(docs);
         pets = petRows.length;
         loading = false;
       });
@@ -219,7 +223,14 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         detail('University', vet['university']),
         detail('License authority', vet['license_authority']),
         detail('City', vet['clinic_city']),
+        detail('Experience', vet['experience_years'] == null ? null : '${vet['experience_years']} years'),
         if (status == 'rejected') detail('Reason', vet['rejection_reason']),
+        const SizedBox(height: 10),
+        Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
+          onPressed: () => showVetDetails(vet),
+          icon: const Icon(Icons.folder_open_outlined, size: 18),
+          label: const Text('View full application & documents'),
+        )),
         if (pending) ...[
           const SizedBox(height: 12),
           Row(children: [
@@ -229,6 +240,120 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
           ]),
         ],
       ]),
+    );
+  }
+
+  Future<void> showVetDetails(Map<String, dynamic> vet) async {
+    final userId = vet['user_id'].toString();
+    final profile = profiles.cast<Map<String, dynamic>?>().firstWhere(
+      (p) => p?['id']?.toString() == userId,
+      orElse: () => null,
+    );
+    final documents = vetDocuments.where((d) => d['vet_id']?.toString() == userId).toList();
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Vet verification details'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Personal information', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                detail('Full name', profile?['full_name']),
+                detail('Email', profile?['email']),
+                detail('Phone', profile?['phone']),
+                detail('Account created', profile?['created_at']),
+                const Divider(height: 24),
+                const Text('Professional information', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                detail('Clinic', vet['clinic_name']),
+                detail('Degree', vet['degree_name']),
+                detail('University', vet['university']),
+                detail('Graduation year', vet['graduation_year']),
+                detail('License number', vet['license_number']),
+                detail('License authority', vet['license_authority']),
+                detail('License expiry', vet['license_expiry']),
+                detail('Experience', vet['experience_years'] == null ? null : '${vet['experience_years']} years'),
+                detail('Clinic city', vet['clinic_city']),
+                detail('Clinic address', vet['clinic_address']),
+                detail('Application submitted', vet['created_at']),
+                detail('Verification status', vet['verification_status']),
+                if (vet['rejection_reason'] != null) detail('Rejection reason', vet['rejection_reason']),
+                const Divider(height: 24),
+                const Text('Verification documents', style: TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                if (documents.isEmpty)
+                  const Text('No documents uploaded for this application.', style: TextStyle(color: AppColors.textSecondary))
+                else
+                  ...documents.map((doc) => _documentTile(doc)),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
+  Widget _documentTile(Map<String, dynamic> doc) {
+    return FutureBuilder<String>(
+      future: ref.read(supabaseProvider).storage
+          .from('vet-documents')
+          .createSignedUrl(doc['file_path'].toString(), 900),
+      builder: (context, snapshot) {
+        final url = snapshot.data;
+        final type = (doc['doc_type'] ?? 'Document').toString().replaceAll('_', ' ');
+        final path = (doc['file_path'] ?? '').toString();
+        final isImage = path.toLowerCase().endsWith('.png') ||
+            path.toLowerCase().endsWith('.jpg') ||
+            path.toLowerCase().endsWith('.jpeg');
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            border: Border.all(color: const Color(0xFFECECF0)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(type.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              const SizedBox(height: 6),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const LinearProgressIndicator()
+              else if (snapshot.hasError)
+                Text('Could not load document: ${snapshot.error}', style: const TextStyle(color: AppColors.error, fontSize: 12))
+              else if (url != null && isImage)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(url, height: 190, width: double.infinity, fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Text('Image preview unavailable')),
+                )
+              else if (url != null)
+                const Text('PDF/document is ready. Copy its secure link and open it in your browser.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              if (url != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: url));
+                      if (mounted) message('Secure document link copied. It expires in 15 minutes.');
+                    },
+                    icon: const Icon(Icons.copy, size: 16),
+                    label: const Text('Copy secure link'),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
