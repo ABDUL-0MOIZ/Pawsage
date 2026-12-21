@@ -218,7 +218,7 @@ class _Content extends StatelessWidget {
                 accent: Accent.green,
                 onTap: selected == null
                     ? () => showComingSoon(context, 'Select a pet first')
-                    : () => context.push('${RouteNames.vaccinationSchedule}?petId=${selected.id}'),
+                    : () => context.push('${RouteNames.vaccinationSchedule}?petId=${selected!.id}'),
               ),
               QuickAction(
                 label: 'Health History',
@@ -226,7 +226,7 @@ class _Content extends StatelessWidget {
                 accent: Accent.violet,
                 onTap: selected == null
                     ? () => showComingSoon(context, 'Select a pet first')
-                    : () => context.push(RouteNames.petTimeline(selected.id)),
+                    : () => context.push(RouteNames.petTimeline(selected!.id)),
               ),
               QuickAction(
                 label: 'Add Pet',

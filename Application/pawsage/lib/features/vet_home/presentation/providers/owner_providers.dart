@@ -8,6 +8,7 @@ class PetsNotifier extends AsyncNotifier<List<Pet>> {
   @override
   Future<List<Pet>> build() async {
     final user = await ref.watch(currentUserProvider.future);
+    if (user == null) throw StateError('Please sign in again.');
     final ownerId = user.id;
     final rows = await ref.watch(store.petStoreProvider(ownerId)).load();
 

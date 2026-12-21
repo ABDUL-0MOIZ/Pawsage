@@ -94,18 +94,19 @@ class AuthRemoteDataSource {
 
     final existing = await _client
         .from('vet_profiles')
-        .select('user_id')
-        .eq('user_id', userId)
+        .select('id')
+        .eq('id', userId)
         .maybeSingle();
 
     final applicationData = {
-      'user_id': userId,
-      'degree_name': degree.trim(),
+      'id': userId,
+      'degree': degree.trim(),
       'university': university.trim(),
       'license_number': licenseNumber.trim(),
       'license_authority': licenseAuthority.trim(),
       'clinic_name': clinicName.trim(),
       'graduation_year': int.tryParse(graduationYear.trim()),
+      'document_paths': documentPaths ?? <String>[],
     };
 
     if (existing == null) {
@@ -118,7 +119,7 @@ class AuthRemoteDataSource {
       await _client
           .from('vet_profiles')
           .update(applicationData)
-          .eq('user_id', userId);
+          .eq('id', userId);
     }
   }
 
@@ -152,7 +153,7 @@ class AuthRemoteDataSource {
     );
 
     final path =
-        '$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+        '$userId/${docType}_${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
     final bucket = _client.storage.from(StorageBuckets.vetDocuments);
 
@@ -166,11 +167,17 @@ class AuthRemoteDataSource {
     );
 
     try {
-      await _client.from(DbTables.vetDocuments).insert({
-        'vet_id': userId,
-        'doc_type': docType,
-        'file_path': path,
-      });
+      final row = await _client
+          .from(DbTables.vetProfiles)
+          .select('document_paths')
+          .eq('id', userId)
+          .single();
+      final paths = List<String>.from(row['document_paths'] ?? const []);
+      paths.add(path);
+      await _client
+          .from(DbTables.vetProfiles)
+          .update({'document_paths': paths})
+          .eq('id', userId);
 
       return path;
     } catch (_) {
@@ -204,7 +211,7 @@ class AuthRemoteDataSource {
         .from(DbTables.profiles)
         .select('''
         *,
-        vet_profiles!vet_profiles_user_id_fkey(*)
+        vet_profiles!vet_profiles_id_fkey(*)
       ''')
         .eq('id', userId)
         .maybeSingle();

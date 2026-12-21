@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/supabse_clint.dart';
+import '../../../core/constants/db_tabels.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -52,7 +53,7 @@ class SupabasePetStore implements PetStore {
   final SupabaseClient client;
   final String owner;
 
-  StorageFileApi get photos => client.storage.from('pet-photos');
+  StorageFileApi get photos => client.storage.from(StorageBuckets.petPhotos);
 
   @override
   Future<Uint8List> photoBytes(String path) {
