@@ -18,11 +18,11 @@ class VetDocumentOcrService {
       return _readPdf(bytes);
     }
 
-    return _readImage(bytes);
+    return _readImage(bytes, extension);
   }
 
-  Future<String> _readImage(Uint8List bytes) async {
-    final imageFile = await _saveTemporaryFile(bytes, 'jpg');
+  Future<String> _readImage(Uint8List bytes, String extension) async {
+    final imageFile = await _saveTemporaryFile(bytes, extension);
 
     try {
       final inputImage = InputImage.fromFilePath(imageFile.path);
@@ -46,8 +46,8 @@ class VetDocumentOcrService {
 
         try {
           final renderedPage = await page.render(
-            width: page.width * 2,
-            height: page.height * 2,
+            width: (page.width * 2).round(),
+            height: (page.height * 2).round(),
             format: PdfPageImageFormat.png,
           );
 
