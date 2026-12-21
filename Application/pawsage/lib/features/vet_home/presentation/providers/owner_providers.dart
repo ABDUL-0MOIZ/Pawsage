@@ -1,34 +1,41 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../owner_home/data/repositories/mock_pet_repository.dart';
+import '../../../owner_home/data/pet_store.dart';
 import '../../../owner_home/domain/entities/pet.dart';
-import '../../../owner_home/domain/repositories/pet_repository.dart';
-
-
-// TODO: asli Supabase repository yahan lagani hai
-final petRepositoryProvider = Provider<PetRepository>(
-  (ref) => MockPetRepository(),
-);
 
 class PetsNotifier extends AsyncNotifier<List<Pet>> {
   @override
-  Future<List<Pet>> build() {
-    // Doosra owner login kare to purane pets na dikhein
-    ref.watch(currentUserProvider.select((user) => user.value?.id));
-    return ref.read(petRepositoryProvider).fetchPets();
+  Future<List<Pet>> build() async {
+    final user = await ref.watch(currentUserProvider.future);
+    final ownerId = user.id;
+    final rows = await ref.watch(petStoreProvider(ownerId)).load();
+
+    return rows.map((row) {
+      final age = row.age.toDouble();
+      return Pet(
+        id: row.id,
+        name: row.name,
+        species: row.species.toLowerCase() == 'dog'
+            ? PetSpecies.dog
+            : PetSpecies.cat,
+        breed: row.breed,
+        ageText: '${age == age.roundToDouble() ? age.toInt() : age} years',
+        weightKg: row.weight.toDouble(),
+        photoUrl: null,
+      );
+    }).toList();
   }
 
   Future<void> reload() async {
-    ref.invalidateSelf();
-    await future;
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() => build());
   }
 }
 
 final petsProvider =
     AsyncNotifierProvider<PetsNotifier, List<Pet>>(PetsNotifier.new);
 
-/// AM-02: owner jis pet ko chune, symptom/booking/health screens usi ke naam par chalein.
 class SelectedPetId extends Notifier<String?> {
   @override
   String? build() => null;
@@ -39,7 +46,6 @@ class SelectedPetId extends Notifier<String?> {
 final selectedPetIdProvider =
     NotifierProvider<SelectedPetId, String?>(SelectedPetId.new);
 
-/// Chuna hua pet. Kuch na chuna ho to pehla pet.
 final selectedPetProvider = Provider<Pet?>((ref) {
   final pets = ref.watch(petsProvider).value;
   if (pets == null || pets.isEmpty) return null;
