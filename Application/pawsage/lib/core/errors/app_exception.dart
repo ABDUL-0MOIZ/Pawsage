@@ -8,18 +8,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// UI ko kabhi raw Supabase / socket error nahi dikhana.
 class AppException implements Exception {
   const AppException(
-      this.message, {
-        this.title = 'Something went wrong',
-        this.isNetwork = false,
-      });
+    this.message, {
+    this.title = 'Something went wrong',
+    this.isNetwork = false,
+    this.isInfo = false,
+  });
 
   final String title;
   final String message;
   final bool isNetwork;
+  final bool isInfo;
 
   static const _offline = AppException(
     'We could not reach the server. Please check your internet '
-        'connection and try again.',
+    'connection and try again.',
     title: 'Connection problem',
     isNetwork: true,
   );
@@ -49,6 +51,17 @@ class AppException implements Exception {
 
     if (error is AuthException) {
       final msg = error.message.toLowerCase();
+
+      // Signup can succeed while email confirmation is still pending.
+      // This is guidance for the user, not an authentication failure.
+      if (msg.startsWith('account created.')) {
+        return AppException(
+          error.message,
+          title: 'Account created',
+          isInfo: true,
+        );
+      }
+
       if (msg.contains('already registered') || msg.contains('already exists')) {
         return const AppException(
           'An account with this email already exists. Try signing in instead.',
@@ -82,7 +95,7 @@ class AppException implements Exception {
       if (msg.contains('session missing') || msg.contains('expired')) {
         return const AppException(
           'This reset link has expired or was already used. '
-              'Please request a new one.',
+          'Please request a new one.',
           title: 'Link expired',
         );
       }
