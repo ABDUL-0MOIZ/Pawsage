@@ -18,7 +18,9 @@ enum _Page { home, switchPet, add, edit, guide }
 typedef PetAction = void Function(BuildContext context, String petId);
 
 class PetManagementScreen extends ConsumerWidget {
-  const PetManagementScreen({super.key});
+  const PetManagementScreen({super.key, this.openAddOnStart = false});
+
+  final bool openAddOnStart;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUser = ref.watch(currentUserProvider);
@@ -44,6 +46,7 @@ class PetManagementScreen extends ConsumerWidget {
       key: ValueKey(id),
       store: ref.watch(petStoreProvider(id)),
       signOut: () => ref.read(authRepositoryProvider).signOut(),
+      openAddOnStart: openAddOnStart,
     );
   }
 }
@@ -56,17 +59,21 @@ class OwnerWorkspace extends StatefulWidget {
     this.onSchedule,
     this.onHistory,
     this.choosePhoto,
+    this.openAddOnStart = false,
   });
   final PetStore store;
   final PetAction? onSchedule, onHistory;
   final Future<XFile?> Function()? choosePhoto;
   final Future<void> Function() signOut;
+  final bool openAddOnStart;
   @override
   State<OwnerWorkspace> createState() => _WorkspaceState();
 }
 
 class _WorkspaceState extends State<OwnerWorkspace> {
-  final stack = [_Page.home];
+  late final List<_Page> stack = widget.openAddOnStart
+      ? [_Page.home, _Page.add]
+      : [_Page.home];
   _Page get page => stack.last;
   List<Pet> pets = [];
   String? selected, error;
