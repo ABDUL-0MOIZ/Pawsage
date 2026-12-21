@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/coming_soon.dart';
 import '../../../../shared/widgets/profile_tab.dart';
 import '../../widgets/owner_dashboard_tab.dart';
+import '../../../vet_home/presentation/providers/owner_providers.dart';
 import 'pet_management_screen.dart';
 
-class OwnerHomeScreen extends StatelessWidget {
+class OwnerHomeScreen extends ConsumerWidget {
   const OwnerHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> addPet() async {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const PetManagementScreen(openAddOnStart: true),
+        ),
+      );
+      ref.invalidate(petsProvider);
+    }
+
     return AppShell(
       tabs: const [
         OwnerDashboardTab(),
@@ -42,7 +53,9 @@ class OwnerHomeScreen extends StatelessWidget {
       ],
       centerLabel: 'Symptom Check',
       centerIcon: Icons.healing,
-      onCenterTap: () => showComingSoon(context, 'Symptom check'),
+      onCenterTap: addPet,
+      centerLabel: 'Add Pet',
+      centerIcon: Icons.add,
     );
   }
 }
