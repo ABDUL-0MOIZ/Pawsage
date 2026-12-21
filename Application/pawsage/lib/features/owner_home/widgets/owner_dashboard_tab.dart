@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/accents.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/widgets/coming_soon.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/pet_avatar.dart';
@@ -214,13 +216,17 @@ class _Content extends StatelessWidget {
                 label: 'Vaccinations',
                 icon: Icons.vaccines_outlined,
                 accent: Accent.green,
-                onTap: () => showComingSoon(context, 'Vaccinations'),
+                onTap: selected == null
+                    ? () => showComingSoon(context, 'Select a pet first')
+                    : () => context.push('${RouteNames.vaccinationSchedule}?petId=${selected.id}'),
               ),
               QuickAction(
                 label: 'Health History',
                 icon: Icons.monitor_heart_outlined,
                 accent: Accent.violet,
-                onTap: () => showComingSoon(context, 'Health history'),
+                onTap: selected == null
+                    ? () => showComingSoon(context, 'Select a pet first')
+                    : () => context.push(RouteNames.petTimeline(selected.id)),
               ),
               QuickAction(
                 label: 'Add Pet',

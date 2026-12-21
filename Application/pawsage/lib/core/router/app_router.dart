@@ -16,6 +16,9 @@ import '../../features/owner_home/presentation/screens/owner_home_screen.dart';
 import '../../features/vet_home/presentation/screens/vet_home_screen.dart';
 import '../../features/vaccination/presentation/screens/record_vaccination_screen.dart';
 import '../../features/vaccination/presentation/screens/vaccination_schedule_screen.dart';
+import '../../features/health_records/presentation/screens/add_record_screen.dart';
+import '../../features/health_records/presentation/screens/pet_timeline_screen.dart';
+import '../../features/health_records/presentation/screens/record_detail_screen.dart';
 import 'route_names.dart';
 
 String homeFor(AppUser user) {
@@ -26,9 +29,7 @@ String homeFor(AppUser user) {
       return RouteNames.adminHome;
     case UserRole.vet:
       if (!user.hasVetApplication) return RouteNames.vetRegistration;
-      return user.isApprovedVet
-          ? RouteNames.vetHome
-          : RouteNames.vetVerification;
+      return user.isApprovedVet ? RouteNames.vetHome : RouteNames.vetVerification;
   }
 }
 
@@ -50,9 +51,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     }
     if (ref.read(vetRegistrationInProgressProvider)) return null;
     final auth = ref.read(currentUserProvider);
-    if (auth.isLoading) {
-      return loc == RouteNames.splash ? null : RouteNames.splash;
-    }
+    if (auth.isLoading) return loc == RouteNames.splash ? null : RouteNames.splash;
     final user = auth.value;
     final isPublic = RouteNames.publicRoutes.contains(loc);
     if (user == null) return isPublic ? null : RouteNames.signIn;
@@ -61,10 +60,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
     switch (user.role) {
       case UserRole.owner:
-        return (loc.startsWith(RouteNames.ownerHome) ||
-                loc.startsWith('/owner/vaccination'))
-            ? null
-            : home;
+        return loc.startsWith(RouteNames.ownerHome) ? null : home;
       case UserRole.admin:
         return loc.startsWith(RouteNames.adminHome) ? null : home;
       case UserRole.vet:
@@ -86,18 +82,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: RouteNames.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: RouteNames.signIn, builder: (_, _) => const SignInScreen()),
       GoRoute(path: RouteNames.signUp, builder: (_, _) => const SignUpScreen()),
-      GoRoute(
-        path: RouteNames.forgotPassword,
-        builder: (_, _) => const ForgotPasswordScreen(),
-      ),
-      GoRoute(
-        path: RouteNames.setNewPassword,
-        builder: (_, _) => const SetNewPasswordScreen(),
-      ),
-      GoRoute(
-        path: RouteNames.ownerHome,
-        builder: (_, _) => const OwnerHomeScreen(),
-      ),
+      GoRoute(path: RouteNames.forgotPassword, builder: (_, _) => const ForgotPasswordScreen()),
+      GoRoute(path: RouteNames.setNewPassword, builder: (_, _) => const SetNewPasswordScreen()),
+      GoRoute(path: RouteNames.ownerHome, builder: (_, _) => const OwnerHomeScreen()),
       GoRoute(
         path: RouteNames.recordVaccination,
         builder: (_, _) => const RecordVaccinationScreen(),
@@ -106,6 +93,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RouteNames.vaccinationSchedule,
         builder: (_, state) => VaccinationScheduleScreen(
           petId: state.uri.queryParameters['petId'],
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.petTimelinePattern,
+        builder: (_, state) => PetTimelineScreen(
+          petId: state.pathParameters['petId']!,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.addRecordPattern,
+        builder: (_, state) => AddRecordScreen(
+          petId: state.pathParameters['petId']!,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.recordDetailPattern,
+        builder: (_, state) => RecordDetailScreen(
+          recordId: state.pathParameters['recordId']!,
         ),
       ),
       GoRoute(path: RouteNames.vetHome, builder: (_, _) => const VetHomeScreen()),
