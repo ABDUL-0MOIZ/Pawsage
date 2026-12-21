@@ -16,6 +16,7 @@ import '../../../core/widgets/round_icon_button.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../vet_home/presentation/providers/owner_providers.dart';
 import '../domain/entities/pet.dart';
+import '../presentation/screens/pet_management_screen.dart';
 
 
 class OwnerDashboardTab extends ConsumerWidget {
@@ -26,6 +27,15 @@ class OwnerDashboardTab extends ConsumerWidget {
     final state = ref.watch(petsProvider);
     final user = ref.watch(currentUserProvider).value;
     final firstName = firstNameOf(user?.fullName ?? '');
+
+    Future<void> openPetManagement({bool add = false}) async {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PetManagementScreen(openAddOnStart: add),
+        ),
+      );
+      ref.invalidate(petsProvider);
+    }
 
     return SafeArea(
       bottom: false,
@@ -42,6 +52,8 @@ class OwnerDashboardTab extends ConsumerWidget {
                 pets: dummy,
                 selected: dummy.first,
                 onSelect: (_) {},
+            onManage: () => openPetManagement(),
+            onAdd: () => openPetManagement(add: true),
               ),
             );
           },
@@ -60,6 +72,8 @@ class OwnerDashboardTab extends ConsumerWidget {
             pets: pets,
             selected: ref.watch(selectedPetProvider),
             onSelect: (id) => ref.read(selectedPetIdProvider.notifier).select(id),
+            onManage: () => openPetManagement(),
+            onAdd: () => openPetManagement(add: true),
           ),
         ),
       ),
@@ -73,12 +87,16 @@ class _Content extends StatelessWidget {
     required this.pets,
     required this.selected,
     required this.onSelect,
+    required this.onManage,
+    required this.onAdd,
   });
 
   final String firstName;
   final List<Pet> pets;
   final Pet? selected;
   final ValueChanged<String> onSelect;
+  final VoidCallback onManage;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +137,7 @@ class _Content extends StatelessWidget {
         SectionHeader(
           title: 'My Pets',
           actionLabel: 'Manage',
-          onAction: () => showComingSoon(context, 'Pet management'),
+          onAction: onManage,
         ),
         const SizedBox(height: 12),
         SizedBox(
@@ -131,7 +149,7 @@ class _Content extends StatelessWidget {
             itemBuilder: (context, i) {
               if (i == pets.length) {
                 return _AddPetChip(
-                  onTap: () => showComingSoon(context, 'Add pet'),
+                  onTap: onAdd,
                 );
               }
               final pet = pets[i];
@@ -208,7 +226,7 @@ class _Content extends StatelessWidget {
                 label: 'Add Pet',
                 icon: Icons.add_circle_outline,
                 accent: Accent.gold,
-                onTap: () => showComingSoon(context, 'Add pet'),
+                onTap: onAdd,
               ),
             ],
           ),
