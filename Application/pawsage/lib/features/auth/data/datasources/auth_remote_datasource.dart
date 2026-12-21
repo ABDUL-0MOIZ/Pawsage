@@ -106,12 +106,12 @@ class AuthRemoteDataSource {
       'license_authority': licenseAuthority.trim(),
       'clinic_name': clinicName.trim(),
       'graduation_year': int.tryParse(graduationYear.trim()),
-      'document_paths': documentPaths ?? <String>[],
     };
 
     if (existing == null) {
       await _client.from('vet_profiles').insert({
         ...applicationData,
+        'document_paths': documentPaths ?? <String>[],
         'verification_status': 'pending',
       });
     } else {
