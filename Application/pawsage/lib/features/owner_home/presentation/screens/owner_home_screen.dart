@@ -51,8 +51,6 @@ class OwnerHomeScreen extends ConsumerWidget {
           label: 'Profile',
         ),
       ],
-      centerLabel: 'Symptom Check',
-      centerIcon: Icons.healing,
       onCenterTap: addPet,
       centerLabel: 'Add Pet',
       centerIcon: Icons.add,
