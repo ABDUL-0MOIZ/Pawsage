@@ -23,10 +23,12 @@ class ErrorBanner extends StatelessWidget {
     return ErrorBanner(
       title: exception.title,
       message: exception.message,
-      icon: exception.isNetwork
-          ? Icons.wifi_off_rounded
-          : Icons.error_outline_rounded,
-      type: AppNoticeType.error,
+      icon: exception.isInfo
+          ? Icons.info_outline_rounded
+          : exception.isNetwork
+              ? Icons.wifi_off_rounded
+              : Icons.error_outline_rounded,
+      type: exception.isInfo ? AppNoticeType.info : AppNoticeType.error,
       onClose: onClose,
     );
   }
