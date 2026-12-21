@@ -203,8 +203,15 @@ class AuthRemoteDataSource {
     final response = await _client
         .from(DbTables.profiles)
         .select('''
-        *,
-        vet_profiles!vet_profiles_user_id_fkey(*)
+        id,
+        email,
+        full_name,
+        phone,
+        role,
+        vet_profiles!vet_profiles_user_id_fkey(
+          user_id,
+          verification_status
+        )
       ''')
         .eq('id', userId)
         .maybeSingle();
