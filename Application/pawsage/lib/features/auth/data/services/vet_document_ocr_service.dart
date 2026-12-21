@@ -46,9 +46,9 @@ class VetDocumentOcrService {
 
         try {
           final renderedPage = await page.render(
-            width: (page.width * 2).round(),
-            height: (page.height * 2).round(),
-            format: PdfPageImageFormat.PNG,
+            width: page.width * 2,
+            height: page.height * 2,
+            format: PdfPageImageFormat.png,
           );
 
           if (renderedPage == null) continue;

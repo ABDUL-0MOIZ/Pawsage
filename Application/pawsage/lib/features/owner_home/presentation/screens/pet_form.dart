@@ -1,4 +1,4 @@
-part of 'pet_management_screen.dart';
+part of 'owner_home_screen.dart';
 
 class _PetForm extends StatefulWidget {
   const _PetForm({
@@ -34,13 +34,13 @@ class _PetFormState extends State<_PetForm> {
     });
     try {
       final file =
-          await (widget.choosePhoto?.call() ??
-              ImagePicker().pickImage(
-                source: ImageSource.gallery,
-                maxWidth: 1000,
-                imageQuality: 85,
-                requestFullMetadata: false,
-              ));
+      await (widget.choosePhoto?.call() ??
+          ImagePicker().pickImage(
+            source: ImageSource.gallery,
+            maxWidth: 1000,
+            imageQuality: 85,
+            requestFullMetadata: false,
+          ));
       if (file == null) return;
       if (await file.length() > 5242880 ||
           !RegExp(
@@ -85,18 +85,18 @@ class _PetFormState extends State<_PetForm> {
         setState(() {
           busy = false;
           error =
-              'Could not save this pet. Check your connection and try again.';
+          'Could not save this pet. Check your connection and try again.';
         });
       }
     }
   }
 
   Widget field(
-    String key,
-    String label,
-    Object? initial, {
-    bool number = false,
-  }) {
+      String key,
+      String label,
+      Object? initial, {
+        bool number = false,
+      }) {
     return TextFormField(
       initialValue: initial?.toString(),
       textInputAction: key == 'weight'
@@ -124,7 +124,7 @@ class _PetFormState extends State<_PetForm> {
         return null;
       },
       onSaved: (value) =>
-          fields[key] = number ? double.parse(value!.trim()) : value!.trim(),
+      fields[key] = number ? double.parse(value!.trim()) : value!.trim(),
     );
   }
 

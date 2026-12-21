@@ -20,12 +20,16 @@ class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     required this.tabs,
+    this.index,
+    this.onSelect,
     required this.items,
     required this.centerLabel,
     required this.onCenterTap,
     this.centerIcon = Icons.add,
   });
 
+  final int? index;
+  final ValueChanged<int>? onSelect;
   final List<Widget> tabs;
   final List<ShellNavItem> items;
   final String centerLabel;
@@ -37,7 +41,8 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _index = 0;
+  int _localIndex = 0;
+  int get _index => widget.index ?? _localIndex;
 
   Widget _navItem(int i) {
     final item = widget.items[i];
@@ -46,7 +51,13 @@ class _AppShellState extends State<AppShell> {
 
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _index = i),
+        onTap: () {
+          if (widget.onSelect != null) {
+            widget.onSelect!(i);
+          } else {
+            setState(() => _localIndex = i);
+          }
+        },
         child: Semantics(
           button: true,
           selected: selected,
@@ -77,7 +88,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: widget.tabs),
+      body: widget.index == null ? IndexedStack(index: _index, children: widget.tabs) : widget.tabs[_index],
       floatingActionButton: FloatingActionButton(
         onPressed: widget.onCenterTap,
         tooltip: widget.centerLabel,
