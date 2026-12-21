@@ -4,6 +4,7 @@ import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/coming_soon.dart';
 import '../../../../shared/widgets/profile_tab.dart';
 import '../../widgets/owner_dashboard_tab.dart';
+import 'pet_management_screen.dart';
 
 class OwnerHomeScreen extends StatelessWidget {
   const OwnerHomeScreen({super.key});
@@ -13,7 +14,7 @@ class OwnerHomeScreen extends StatelessWidget {
     return AppShell(
       tabs: const [
         OwnerDashboardTab(),
-        ComingSoonTab(title: 'My Pets', icon: Icons.pets_outlined),
+        PetManagementScreen(),
         ComingSoonTab(title: 'Find a Vet', icon: Icons.local_hospital_outlined),
         ProfileTab(),
       ],
