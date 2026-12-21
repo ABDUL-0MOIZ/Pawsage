@@ -9,14 +9,18 @@ import 'core/config/secure_local_storage.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  assert(
-    Env.supabaseUrl.isNotEmpty && Env.supabaseAnonKey.isNotEmpty,
-    'env.json missing. Run with --dart-define-from-file=env.json',
-  );
+  if (Env.supabaseUrl.isEmpty || Env.supabaseAnonKey.isEmpty) {
+    throw StateError(
+      'Supabase configuration missing. Run with --dart-define-from-file=env.json',
+    );
+  }
+
   await Supabase.initialize(
     url: Env.supabaseUrl,
     publishableKey: Env.supabaseAnonKey,
-    authOptions: FlutterAuthClientOptions(localStorage: SecureLocalStorage()),
+    authOptions: FlutterAuthClientOptions(
+      localStorage: SecureLocalStorage(),
+    ),
   );
 
   runApp(const ProviderScope(child: PawsageApp()));
