@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../../owner_home/data/pet_store.dart';
+import '../../../owner_home/data/pet_store.dart' as store;
 import '../../../owner_home/domain/entities/pet.dart';
 
 class PetsNotifier extends AsyncNotifier<List<Pet>> {
@@ -9,7 +9,7 @@ class PetsNotifier extends AsyncNotifier<List<Pet>> {
   Future<List<Pet>> build() async {
     final user = await ref.watch(currentUserProvider.future);
     final ownerId = user.id;
-    final rows = await ref.watch(petStoreProvider(ownerId)).load();
+    final rows = await ref.watch(store.petStoreProvider(ownerId)).load();
 
     return rows.map((row) {
       final age = row.age.toDouble();
