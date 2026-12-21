@@ -499,12 +499,12 @@ class _VaccinationCard extends ConsumerWidget {
           lastGiven: record.doseDate,
         );
         final state = vaccine.stateAt(DateTime.now());
-        final days = vaccine.daysUntilDue(DateTime.now());
+        final days = vaccine.daysUntilDue(DateTime.now()) ?? 0;
         final (Accent accent, String chip, String detail) = switch (state) {
           VaccineState.overdue => (
               Accent.rose,
               'Overdue',
-              'Overdue by ${-days!} ${-days == 1 ? 'day' : 'days'}',
+              'Overdue by ${-days} ${-days == 1 ? 'day' : 'days'}',
             ),
           VaccineState.dueSoon => (
               Accent.amber,
