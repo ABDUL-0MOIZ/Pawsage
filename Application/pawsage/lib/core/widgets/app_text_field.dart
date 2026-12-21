@@ -85,6 +85,8 @@ class _AppTextFieldState extends State<AppTextField> {
             onChanged: widget.onChanged,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             decoration: InputDecoration(
+              helperMaxLines: 6,
+              errorMaxLines: 6,
               hintText: widget.hint,
               helperText: widget.helperText,
               prefixIcon: widget.prefixIcon == null
