@@ -28,8 +28,8 @@ class PetsNotifier extends AsyncNotifier<List<Pet>> {
   }
 
   Future<void> reload() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() => build());
+    ref.invalidateSelf();
+    await future;
   }
 }
 
