@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/accents.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/errors/app_exception.dart';
-import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/coming_soon.dart';
-import '../../../../core/widgets/error_view.dart';
-import '../../../../core/widgets/pet_avatar.dart';
-import '../../../../core/widgets/quick_action_grid.dart';
-import '../../../../core/widgets/section_header.dart';
-import '../../../../core/widgets/surface_card.dart';
+import '../../../core/constants/accents.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/coming_soon.dart';
+import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/pet_avatar.dart';
+import '../../../core/widgets/quick_action_grid.dart';
+import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/surface_card.dart';
 import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/round_icon_button.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
