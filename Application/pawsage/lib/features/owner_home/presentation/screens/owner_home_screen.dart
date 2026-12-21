@@ -17,7 +17,7 @@ import '../../data/pet_store.dart';
 import '../../../../core/constants/accents.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_shell.dart';
-import '../../../../core/widgets/coming_soon.dart';
+import 'vet_search_tab.dart';
 import '../../../../core/widgets/quick_action_grid.dart';
 import '../../../../core/widgets/round_icon_button.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -227,7 +227,7 @@ class _WorkspaceState extends State<OwnerWorkspace> {
             ),
           )),
         _petPage(true),
-        const ComingSoonTab(title: 'Find a Vet', icon: Icons.local_hospital_outlined),
+        const VetSearchTab(),
         const ProfileTab(),
       ],
       items: const [
