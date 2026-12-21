@@ -17,7 +17,7 @@ class Pet {
   Pet(Json row)
       : id = row['id'] as String,
         name = row['name'] as String,
-        species = row['species'] as String,
+        species = (row['species'] as String).toLowerCase() == 'dog' ? 'Dog' : 'Cat',
         breed = (row['breed'] ?? '') as String,
         age = _ageFromDate(row['date_of_birth'] as String?),
         weight = (row['weight_kg'] as num?) ?? 0,
@@ -79,7 +79,7 @@ class SupabasePetStore implements PetStore {
     );
     final data = <String, dynamic>{
       'name': fields['name'],
-      'species': fields['species'],
+      'species': (fields['species'] as String).toLowerCase(),
       'breed': fields['breed'],
       'date_of_birth': dob.toIso8601String().split('T').first,
       'weight_kg': fields['weight'],
