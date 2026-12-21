@@ -1,3 +1,7 @@
+import '../../../health_records/presentation/screens/pet_timeline_screen.dart';
+import '../../../vaccination/domain/entities/vaccination_pet.dart';
+import '../../../vaccination/presentation/screens/vaccination_schedule_screen.dart';
+import '../../../vaccination/data/services/vaccination_reminder_service.dart';
 import 'package:flutter/material.dart';
 
 import 'dart:typed_data';
@@ -9,6 +13,16 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/app_botton.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/pet_store.dart';
+import '../../../../core/constants/accents.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_shell.dart';
+import '../../../../core/widgets/coming_soon.dart';
+import '../../../../core/widgets/quick_action_grid.dart';
+import '../../../../core/widgets/round_icon_button.dart';
+import '../../../../core/widgets/section_header.dart';
+import '../../../../core/widgets/surface_card.dart';
+import '../../../../shared/widgets/profile_tab.dart';
+part 'owner_dashboard_tab.dart';
 part 'pet_form.dart';
 part 'pet_views.dart';
 
@@ -42,6 +56,7 @@ class OwnerHomeScreen extends ConsumerWidget {
     return OwnerWorkspace(
       key: ValueKey(id),
       ownerName: currentUser.value!.fullName,
+
       store: ref.watch(petStoreProvider(id)),
       signOut: () => ref.read(authRepositoryProvider).signOut(),
     );
@@ -83,7 +98,39 @@ class _WorkspaceState extends State<OwnerWorkspace> {
   @override
   void initState() {
     super.initState();
-    load();
+    load().then((_) { if (mounted && dashboardEnabled) initReminders(); });
+  }
+
+  void openHistory(String id) {
+    if (!mounted || loading || !pets.any((item) => item.id == id)) return;
+    final item = pets.firstWhere((item) => item.id == id);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PetTimelineScreen(petId: item.id, petName: item.name),
+    ));
+  }
+
+  void openVaccines(String id) {
+    if (!mounted || loading || !pets.any((item) => item.id == id)) return;
+    final item = pets.firstWhere((item) => item.id == id);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => VaccinationScheduleScreen(pet: VaccinationPet(
+        id: item.id, name: item.name,
+        description: '${item.species} · ${item.breed} · ${item.age} yrs',
+      )),
+    ));
+  }
+
+  Future<void> initReminders() async {
+    try {
+      final startPet = await VaccinationReminderService.instance.initialize(
+        onNotificationTap: (id) async {
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) openVaccines(id);
+        },
+      );
+      if (mounted && startPet != null) openVaccines(startPet);
+    } catch (e) {
+      debugPrint('Reminder setup unavailable: $e');
+    }
   }
 
   Future<void> load() async {
@@ -156,22 +203,61 @@ class _WorkspaceState extends State<OwnerWorkspace> {
           back();
         }
       },
-      child: Scaffold(
-        bottomNavigationBar: root && dashboardEnabled
-            ? NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: switchTab,
-          backgroundColor: Colors.white,
-          indicatorColor: AppColors.primarySoft,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.pets), label: 'My Pets'),
-            NavigationDestination(icon: Icon(Icons.favorite_border),
-                selectedIcon: Icon(Icons.favorite), label: 'Care'),
-          ],
-        )
-            : null,
+      child: root && dashboardEnabled ? _shell() : _petPage(root),
+    );
+  }
+
+  Widget _shell() {
+    return AppShell(
+      index: tab,
+      onSelect: switchTab,
+      tabs: [
+        if (loading || error != null)
+          _petPage(true)
+        else
+          SafeArea(bottom: false, child: RefreshIndicator(
+            onRefresh: load,
+            child: _Content(
+              workspace: this,
+              firstName: firstNameOf(widget.ownerName ?? ''),
+              pets: pets,
+              selected: pets.isEmpty ? null : pet,
+              onSelect: selectPet,
+            ),
+          )),
+        _petPage(true),
+        const ComingSoonTab(title: 'Find a Vet', icon: Icons.local_hospital_outlined),
+        const ProfileTab(),
+      ],
+      items: const [
+        ShellNavItem(
+          icon: Icons.home_outlined,
+          activeIcon: Icons.home_rounded,
+          label: 'Home',
+        ),
+        ShellNavItem(
+          icon: Icons.pets_outlined,
+          activeIcon: Icons.pets,
+          label: 'My Pets',
+        ),
+        ShellNavItem(
+          icon: Icons.local_hospital_outlined,
+          activeIcon: Icons.local_hospital,
+          label: 'Vets',
+        ),
+        ShellNavItem(
+          icon: Icons.person_outline,
+          activeIcon: Icons.person,
+          label: 'Profile',
+        ),
+      ],
+      centerLabel: 'Symptom Check',
+      centerIcon: Icons.healing,
+      onCenterTap: () => showComingSoon(context, 'Symptom check'),
+    );
+  }
+
+  Widget _petPage(bool root) => Scaffold(
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
@@ -206,7 +292,7 @@ class _WorkspaceState extends State<OwnerWorkspace> {
                               ),
                             ),
                           ),
-                          if (root)
+                          if (root && !dashboardEnabled)
                             TextButton(
                               onPressed: signOut,
                               child: const Text('Sign Out'),
@@ -223,12 +309,8 @@ class _WorkspaceState extends State<OwnerWorkspace> {
                       else if (error != null) ...[
                         Semantics(liveRegion: true, child: Text(error!)),
                         AppButton(label: 'Retry', onPressed: load),
-                      ] else if (root && dashboardEnabled && tab == 0)
-                        ...dashboard()
-                      else if (root && dashboardEnabled && tab == 2)
-                          ...careHub()
-                        else
-                          ...content(),
+                      ] else
+                        ...content(),
                     ],
                   ),
                 ),
@@ -236,99 +318,8 @@ class _WorkspaceState extends State<OwnerWorkspace> {
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
-extension _OwnerDashboard on _WorkspaceState {
-  List<Widget> firstPet() => [
-    panel([
-      const Icon(Icons.pets, size: 42, color: AppColors.primary),
-      heading('Add your first pet', small: true),
-      const Text('Create a profile to see feeding guidance for your cat or dog.'),
-    ]),
-    action('Add Pet', _Page.add),
-  ];
 
-  List<Widget> dashboard() {
-    final name = widget.ownerName!.trim().split(RegExp(r'\s+')).first;
-    return [
-      heading(name.isEmpty ? 'Welcome back' : 'Hello, $name'),
-      if (pets.isEmpty)
-        ...firstPet()
-      else ...[
-        Text(pets.length == 1 ? '1 pet in your family' : '${pets.length} pets in your family'),
-        Material(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(22),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                const Text('Selected pet', style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w600)),
-                summary(pet),
-                Row(children: [
-                  Expanded(child: Text('${pet.weight} kg',
-                      style: const TextStyle(color: Colors.white, fontSize: 16))),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
-                    onPressed: () => switchTab(1),
-                    label: const Text('View profile'),
-                    icon: const Icon(Icons.arrow_forward, size: 18),
-                  ),
-                ]),
-              ],
-            ),
-          ),
-        ),
-        if (pets.length > 1) ...[
-          heading('Family pets', small: true),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final p in pets)
-                ChoiceChip(
-                  key: ValueKey(p.id),
-                  label: Text(p.name, overflow: TextOverflow.ellipsis),
-                  selected: p.id == selected,
-                  selectedColor: AppColors.primarySoft,
-                  onSelected: (_) => selectPet(p.id),
-                ),
-            ],
-          ),
-        ],
-        heading('Quick actions', small: true),
-        _care('Feeding Guide', 'Food tips for ${pet.name}', () => go(_Page.guide)),
-        _care('Care overview', 'Vaccinations and health history', () => switchTab(2)),
-        Row(children: [
-          Expanded(child: OutlinedButton(
-              onPressed: () => go(_Page.edit), child: const Text('Edit Pet'))),
-          const SizedBox(width: 12),
-          Expanded(child: action('Add Pet', _Page.add)),
-        ]),
-      ],
-    ];
-  }
 
-  List<Widget> careHub() {
-    if (pets.isEmpty) return [heading('Pet care'), ...firstPet()];
-    final schedule = widget.onSchedule;
-    final history = widget.onHistory;
-    return [
-      heading('Care for ${pet.name}'),
-      summary(pet),
-      if (pets.length > 1)
-        TextButton(onPressed: () => go(_Page.switchPet), child: const Text('Switch Pet')),
-      _care('Feeding Guide', 'Suitable foods and foods to avoid', () => go(_Page.guide)),
-      _care('Vaccination Schedule', 'Next dose and reminders',
-          schedule == null ? null : () => schedule(context, pet.id)),
-      _care('Health History', 'Visits, treatments and vaccinations',
-          history == null ? null : () => history(context, pet.id)),
-    ];
-  }
-}

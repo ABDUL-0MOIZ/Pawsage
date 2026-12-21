@@ -1,0 +1,14 @@
+Sprint 1 | Husnain | Android | Record actual results after testing
+Use test accounts and fictional data only. Keep any sample card free of personal details.
+S1-24
+1. Select a dog. Check the feeding guide and open Vaccinations. Check the pet name.
+2. Save a manual test record with a future due date. Return to the schedule. Reopen the app and check it persists.
+3. Switch to a cat. The dog's record must be absent. Check the feeding guide and add a separate test record for the cat.
+4. Allow notifications. With the cat selected, tap its reminder when delivered. Verify the cat schedule opens. Reminders target 9 AM local time on a future due date. Android can delay delivery.
+5. A second owner must not see the first owner's records. Do not test with real users' credentials.
+S1-26
+1. Save an entry without a next due date. It should be listed without scheduling a reminder.
+2. Cancel the scanner. Verify no new record appears.
+3. Scan a fictional printed card. Read, correct and confirm the vaccine and date before saving. Verify it is marked Scanned.
+4. Try an unclear date and a due date before the dose. Correct manually. No record should be saved until valid.
+For each test write device, date, expected, actual, pass/fail and screenshot reference.

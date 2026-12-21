@@ -176,8 +176,10 @@ extension _Views on _WorkspaceState {
   );
 
   List<Widget> _home() {
-    final schedule = widget.onSchedule;
-    final history = widget.onHistory;
+    final PetAction? schedule = widget.onSchedule ??
+        (dashboardEnabled ? (BuildContext context, String id) => openVaccines(id) : null);
+    final PetAction? history = widget.onHistory ??
+        (dashboardEnabled ? (BuildContext context, String id) => openHistory(id) : null);
     return [
       Semantics(
         header: true,
@@ -288,3 +290,5 @@ extension _Views on _WorkspaceState {
     }
   }
 }
+
+
