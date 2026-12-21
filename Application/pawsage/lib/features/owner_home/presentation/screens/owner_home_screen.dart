@@ -228,7 +228,7 @@ class _WorkspaceState extends State<OwnerWorkspace> {
             ),
           )),
         _petPage(true),
-        const VetSearchTab(),
+        VetSearchTab(pets: pets, selected: selected),
         const ProfileTab(),
       ],
       items: const [

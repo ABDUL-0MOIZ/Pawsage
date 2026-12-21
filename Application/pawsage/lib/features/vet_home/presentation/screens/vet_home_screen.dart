@@ -1,3 +1,5 @@
+import 'consultations_tab.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/app_shell.dart';
@@ -13,10 +15,7 @@ class VetHomeScreen extends StatelessWidget {
     return AppShell(
       tabs: const [
         VetDashboardTab(),
-        ComingSoonTab(
-          title: 'Appointments',
-          icon: Icons.calendar_month_outlined,
-        ),
+        ConsultationsTab(),
         ComingSoonTab(title: 'Patients', icon: Icons.groups_outlined),
         ProfileTab(),
       ],

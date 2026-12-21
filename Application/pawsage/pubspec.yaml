@@ -43,6 +43,7 @@ dependencies:
   go_router: ^18.2.1
   image_picker: ^1.2.4
   file_picker: ^13.6.3
+  geolocator: ^14.2.0
   pdfx: ^2.11.1
   cached_network_image: ^4.1.1
   skeletonizer: ^3.0.0
