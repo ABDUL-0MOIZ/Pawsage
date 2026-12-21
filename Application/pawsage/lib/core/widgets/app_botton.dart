@@ -18,9 +18,8 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52, minWidth: double.infinity),
       child: ElevatedButton(
         // Loading mein null: double tap nahi ho sakta
         onPressed: isLoading ? null : onPressed,
@@ -41,7 +40,7 @@ class AppButton extends StatelessWidget {
             : Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label),
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
             if (icon != null) ...[
               const SizedBox(width: 8),
               Icon(icon, size: 18),
