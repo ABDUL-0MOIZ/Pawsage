@@ -26,12 +26,9 @@ class AuthRemoteDataSource {
       email: email,
       password: password,
       data: {'full_name': fullName, 'phone': phone},
+      emailRedirectTo: Env.emailVerificationRedirect,
     );
-    if (result.session == null) {
-      throw const AuthException(
-        'Account created. Verify your email, then sign in to continue.',
-      );
-    }
+    // Email confirmation required: user will return through the app deep link.
   }
 
   Future<String> createVetAccount({
@@ -47,6 +44,7 @@ class AuthRemoteDataSource {
       email: email,
       password: password,
       data: {'full_name': fullName, 'phone': phone, 'requested_role': 'vet','role': 'vet'},
+      emailRedirectTo: Env.emailVerificationRedirect,
     );
     final user = result.user;
     if (user == null) {
