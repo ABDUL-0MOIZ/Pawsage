@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/config/supabse_clint.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+
+final ownerAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final user = await ref.watch(currentUserProvider.future);
+  if (user == null) throw StateError('Please sign in again.');
+  final db = ref.watch(supabaseProvider);
+  final requests = await db.from('consultation_requests')
+      .select('id, pet_id, vet_id, reason, status, appointment_at, created_at')
+      .eq('owner_id', user.id)
+      .order('created_at', ascending: false);
+  if (requests.isEmpty) return [];
+  final petIds = requests.map((r) => r['pet_id'] as String).toSet().toList();
+  final vetIds = requests.map((r) => r['vet_id'] as String).toSet().toList();
+  final pets = await db.from('pets').select('id, name').inFilter('id', petIds);
+  final vets = await db.from('vet_directory').select('vet_id, display_name, clinic_name').inFilter('vet_id', vetIds);
+  final petNames = {for (final p in pets) p['id'] as String: p['name'] as String};
+  final vetNames = {for (final v in vets) v['vet_id'] as String: (v['display_name'] ?? v['clinic_name'] ?? 'Veterinarian') as String};
+  return requests.map((r) => {
+    ...Map<String, dynamic>.from(r),
+    'pet_name': petNames[r['pet_id']] ?? 'Pet',
+    'vet_name': vetNames[r['vet_id']] ?? 'Veterinarian',
+  }).toList();
+});
+
+class AppointmentsScreen extends ConsumerWidget {
+  const AppointmentsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(ownerAppointmentsProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('My appointments')),
+      body: state.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Could not load appointments.'),
+          TextButton(onPressed: () => ref.invalidate(ownerAppointmentsProvider), child: const Text('Retry')),
+        ])),
+        data: (rows) {
+          if (rows.isEmpty) return const Center(child: Text('No appointment requests yet.'));
+          final now = DateTime.now();
+          final upcoming = rows.where((r) => r['status'] == 'accepted' &&
+              r['appointment_at'] != null && DateTime.parse(r['appointment_at']).isAfter(now)).toList();
+          final history = rows.where((r) {
+            final status = r['status'] as String;
+            final date = r['appointment_at'] == null ? null : DateTime.parse(r['appointment_at']);
+            return ['completed', 'declined', 'cancelled'].contains(status) ||
+                (date != null && date.isBefore(now));
+          }).toList();
+          return RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(ownerAppointmentsProvider);
+              await ref.read(ownerAppointmentsProvider.future);
+            },
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              _AppointmentGroup(title: 'Upcoming', rows: upcoming, onChanged: () => ref.invalidate(ownerAppointmentsProvider)),
+              const SizedBox(height: 16),
+              _AppointmentGroup(title: 'All requests', rows: rows, onChanged: () => ref.invalidate(ownerAppointmentsProvider)),
+              const SizedBox(height: 16),
+              _AppointmentGroup(title: 'History', rows: history, onChanged: () => ref.invalidate(ownerAppointmentsProvider)),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AppointmentGroup extends ConsumerWidget {
+  const _AppointmentGroup({required this.title, required this.rows, required this.onChanged});
+  final String title;
+  final List<Map<String, dynamic>> rows;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      if (rows.isEmpty) const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Text('Nothing to show here yet.'),
+      ),
+      for (final row in rows)
+        Card(child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(row['vet_name'] as String, style: Theme.of(context).textTheme.titleMedium),
+            Text('Pet: ${row['pet_name']}'),
+            Text('Reason: ${row['reason']}'),
+            Text('Status: ${(row['status'] as String).toUpperCase()}'),
+            if (row['appointment_at'] != null)
+              Text('Appointment: ${DateTime.parse(row['appointment_at']).toLocal().toString().substring(0, 16)}'),
+            if (row['status'] == 'pending' || row['status'] == 'accepted')
+              Align(alignment: Alignment.centerRight, child: TextButton(
+                onPressed: () async {
+                  try {
+                    await ref.read(supabaseProvider).from('consultation_requests')
+                        .update({'status': 'cancelled'})
+                        .eq('id', row['id']).select('id').single();
+                    onChanged();
+                  } catch (_) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not cancel this request.')),
+                    );
+                  }
+                },
+                child: const Text('Cancel request'),
+              )),
+          ]),
+        )),
+    ],
+  );
+}
