@@ -253,7 +253,6 @@ class _RecordVaccinationScreenState
       }
       if (!mounted) return;
       _vaccineNameController.clear();
-      _evidenceImage = null;
 
       setState(() {
         _doseDate = null;
@@ -275,10 +274,13 @@ class _RecordVaccinationScreenState
   String? _evidenceMimeType(String? path) {
     final extension = path?.split('.').last.toLowerCase();
     switch (extension) {
-      case 'png': return 'image/png';
-      case 'webp': return 'image/webp';
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
       case 'jpg':
-      case 'jpeg': return 'image/jpeg';
+      case 'jpeg':
+        return 'image/jpeg';
       default: return null;
     }
   }
@@ -405,7 +407,11 @@ class _RecordVaccinationScreenState
                 OutlinedButton.icon(
                   onPressed: _isSaving ? null : _pickEvidenceImage,
                   icon: const Icon(Icons.attach_file),
-                  label: Text(_evidenceImage == null ? 'Attach card photo' : 'Change evidence photo'),
+                  label: Text(
+                    _evidenceImage == null
+                        ? 'Attach card photo'
+                        : 'Change evidence photo',
+                  ),
                 ),
                 if (_evidenceImage != null) ...[
                   const SizedBox(height: 8),
@@ -421,7 +427,9 @@ class _RecordVaccinationScreenState
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
-                      onPressed: _isSaving ? null : () => setState(() => _evidenceImage = null),
+                      onPressed: _isSaving
+                          ? null
+                          : () => setState(() => _evidenceImage = null),
                       icon: const Icon(Icons.delete_outline, size: 16),
                       label: const Text('Remove photo'),
                     ),
