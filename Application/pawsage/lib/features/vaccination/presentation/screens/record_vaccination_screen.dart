@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -23,6 +26,8 @@ class _RecordVaccinationScreenState
     extends ConsumerState<RecordVaccinationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _vaccineNameController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
+  XFile? _evidenceImage;
 
   VaccinationPet? _selectedPet;
   DateTime? _doseDate;
@@ -147,6 +152,21 @@ class _RecordVaccinationScreenState
     );
   }
 
+  Future<void> _pickEvidenceImage() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 2000,
+      );
+      if (picked == null || !mounted) return;
+      setState(() => _evidenceImage = picked);
+    } catch (error) {
+      if (mounted) _showMessage('Could not choose the evidence image.');
+      debugPrint('Vaccination evidence picker failed: $error');
+    }
+  }
+
   Future<void> _scanVaccinationCard() async {
     final result = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
@@ -157,6 +177,7 @@ class _RecordVaccinationScreenState
     if (result == null || !mounted) return;
     final vaccineName = result['vaccineName'] as String?;
     final doseDate = result['doseDate'] as DateTime?;
+    final imagePath = result['imagePath'] as String?;
 
     setState(() {
       if (vaccineName != null && vaccineName.trim().isNotEmpty) {
@@ -165,6 +186,9 @@ class _RecordVaccinationScreenState
       if (doseDate != null) {
         _doseDate = DateUtils.dateOnly(doseDate);
         _doseDateError = null;
+      }
+      if (imagePath != null && imagePath.isNotEmpty) {
+        _evidenceImage = XFile(imagePath);
       }
     });
 
@@ -201,6 +225,11 @@ class _RecordVaccinationScreenState
             vaccineName: _vaccineNameController.text,
             doseDate: _doseDate!,
             nextDueDate: _nextDueDate,
+            evidenceBytes: _evidenceImage == null
+                ? null
+                : await _evidenceImage!.readAsBytes(),
+            evidenceExtension: _evidenceImage?.path.split('.').last,
+            evidenceMimeType: _evidenceMimeType(_evidenceImage?.path),
           );
 
       if (!mounted) return;
@@ -224,10 +253,12 @@ class _RecordVaccinationScreenState
       }
       if (!mounted) return;
       _vaccineNameController.clear();
+      _evidenceImage = null;
 
       setState(() {
         _doseDate = null;
         _nextDueDate = null;
+        _evidenceImage = null;
         _doseDateError = null;
         _nextDueDateError = null;
         _isSaving = false;
@@ -238,6 +269,17 @@ class _RecordVaccinationScreenState
       setState(() => _isSaving = false);
       _showMessage('Could not save vaccination. Please try again.');
       debugPrint('Manual vaccination save failed: $error');
+    }
+  }
+
+  String? _evidenceMimeType(String? path) {
+    final extension = path?.split('.').last.toLowerCase();
+    switch (extension) {
+      case 'png': return 'image/png';
+      case 'webp': return 'image/webp';
+      case 'jpg':
+      case 'jpeg': return 'image/jpeg';
+      default: return null;
     }
   }
 
@@ -357,6 +399,34 @@ class _RecordVaccinationScreenState
                   onTap: () => _pickDate(isDoseDate: false),
                   errorText: _nextDueDateError,
                 ),
+                const SizedBox(height: 14),
+                const _FieldLabel('Vaccination evidence (optional)'),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: _isSaving ? null : _pickEvidenceImage,
+                  icon: const Icon(Icons.attach_file),
+                  label: Text(_evidenceImage == null ? 'Attach card photo' : 'Change evidence photo'),
+                ),
+                if (_evidenceImage != null) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.file(
+                      File(_evidenceImage!.path),
+                      height: 150,
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _isSaving ? null : () => setState(() => _evidenceImage = null),
+                      icon: const Icon(Icons.delete_outline, size: 16),
+                      label: const Text('Remove photo'),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 const Text(
                   'This entry will be marked Owner-reported.',
