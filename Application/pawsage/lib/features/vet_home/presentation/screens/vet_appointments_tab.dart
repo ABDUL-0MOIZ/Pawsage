@@ -13,16 +13,8 @@ final vetAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dyna
       .eq('vet_id', user.id)
       .order('created_at', ascending: false);
   if (rows.isEmpty) return [];
-  final petIds = rows.map((r) => r['pet_id'] as String).toSet().toList();
-  final ownerIds = rows.map((r) => r['owner_id'] as String).toSet().toList();
-  final pets = await db.from('pets').select('id, name, species').inFilter('id', petIds);
-  final owners = await db.from('profiles').select('id, full_name').inFilter('id', ownerIds);
-  final petNames = {for (final p in pets) p['id'] as String: '${p['name']} · ${p['species']}'};
-  final ownerNames = {for (final o in owners) o['id'] as String: (o['full_name'] ?? 'Pet owner') as String};
   return rows.map((r) => {
     ...Map<String, dynamic>.from(r),
-    'pet_label': petNames[r['pet_id']] ?? 'Pet',
-    'owner_name': ownerNames[r['owner_id']] ?? 'Pet owner',
   }).toList();
 });
 
@@ -52,8 +44,8 @@ class VetAppointmentsTab extends ConsumerWidget {
             Card(child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(row['pet_label'] as String, style: Theme.of(context).textTheme.titleMedium),
-                Text('Owner: ${row['owner_name']}'),
+                Text('Request #${(row['id'] as String).substring(0, 8)}', style: Theme.of(context).textTheme.titleMedium),
+                Text('Pet reference: ${(row['pet_id'] as String).substring(0, 8)}'),
                 Text('Reason: ${row['reason']}'),
                 Text('Status: ${(row['status'] as String).toUpperCase()}'),
                 if (row['appointment_at'] != null)
