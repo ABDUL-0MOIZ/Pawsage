@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/supabse_clint.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -18,10 +19,37 @@ final vetAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dyna
   }).toList();
 });
 
+/// Refreshes the vet's appointment query when a request assigned to them changes.
+final vetAppointmentsRealtimeProvider = Provider.autoDispose<void>((ref) {
+  final user = ref.watch(currentUserProvider).value;
+  if (user == null) return;
+
+  final db = ref.watch(supabaseProvider);
+  final channel = db
+      .channel('vet-appointments-${user.id}')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'consultation_requests',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'vet_id',
+          value: user.id,
+        ),
+        callback: (_) => ref.invalidate(vetAppointmentsProvider),
+      )
+      .subscribe();
+
+  ref.onDispose(() {
+    db.removeChannel(channel);
+  });
+});
+
 class VetAppointmentsTab extends ConsumerWidget {
   const VetAppointmentsTab({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(vetAppointmentsRealtimeProvider);
     final state = ref.watch(vetAppointmentsProvider);
     return SafeArea(child: state.when(
       loading: () => const Center(child: CircularProgressIndicator()),
