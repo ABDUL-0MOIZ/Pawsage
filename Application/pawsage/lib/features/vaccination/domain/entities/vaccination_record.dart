@@ -12,6 +12,7 @@ class VaccinationRecord {
     this.clinicName,
     this.notes,
     this.recordSource = 'manual',
+    this.sourceImagePath,
   });
 
   final String id;
@@ -25,6 +26,7 @@ class VaccinationRecord {
   final String? notes;
   final String recordSource;
   final bool isOwnerReported;
+  final String? sourceImagePath;
 
   bool get isOverdue {
     final due = nextDueDate;
@@ -63,6 +65,7 @@ class VaccinationRecord {
       notes: map['notes'] as String?,
       recordSource: map['record_source'] as String? ?? 'manual',
       isOwnerReported: map['is_owner_reported'] as bool? ?? true,
+      sourceImagePath: map['source_image_path'] as String?,
     );
   }
 }
