@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/router/route_names.dart';
 import '../../domain/entities/vaccination_record.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/vaccination_providers.dart';
 
 /// S1-15: displays vaccination history and upcoming due dates for owner pets.
@@ -245,7 +246,7 @@ class _SectionTitle extends StatelessWidget {
       );
 }
 
-class _VaccinationRecordCard extends StatelessWidget {
+class _VaccinationRecordCard extends ConsumerWidget {
   const _VaccinationRecordCard({
     required this.record,
     required this.formatDate,
@@ -255,7 +256,7 @@ class _VaccinationRecordCard extends StatelessWidget {
   final String Function(DateTime) formatDate;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final dueDate = record.nextDueDate;
     final status = dueDate == null
         ? 'Due date not recorded'
@@ -329,6 +330,45 @@ class _VaccinationRecordCard extends StatelessWidget {
               fontSize: 12,
             ),
           ),
+          if (record.sourceImagePath != null) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () async {
+                try {
+                  final url = await ref
+                      .read(vaccinationRepositoryProvider)
+                      .createEvidenceSignedUrl(record.sourceImagePath!);
+                  if (!context.mounted) return;
+                  await showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => Dialog(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: InteractiveViewer(
+                          child: Image.network(
+                            url,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text('Could not load this evidence image.'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not open vaccination evidence.')),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.image_outlined, size: 17),
+              label: const Text('View attached evidence'),
+            ),
+          ],
           if (record.isOwnerReported) ...[
             const SizedBox(height: 8),
             const Text(
