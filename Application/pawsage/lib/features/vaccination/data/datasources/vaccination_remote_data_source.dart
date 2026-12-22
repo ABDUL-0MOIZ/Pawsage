@@ -1,5 +1,6 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/db_tabels.dart';
 import '../../domain/entities/vaccination_pet.dart';
@@ -66,29 +67,32 @@ class VaccinationRemoteDataSource {
       }
 
       await _client.from(DbTables.vaccinationRecords).insert({
-      'pet_id': petId,
-      'vaccine_name': vaccineName.trim(),
-      'dose_date': _dateOnly(doseDate),
-      'next_due_date': nextDueDate == null ? null : _dateOnly(nextDueDate),
-      'veterinarian_name': _nullableText(veterinarianName),
-      'clinic_name': _nullableText(clinicName),
-      'notes': _nullableText(notes),
-      'record_source': 'manual',
-      'is_owner_reported': true,
-      'created_by': user.id,
-      'source_image_path': evidencePath,
+        'pet_id': petId,
+        'vaccine_name': vaccineName.trim(),
+        'dose_date': _dateOnly(doseDate),
+        'next_due_date': nextDueDate == null ? null : _dateOnly(nextDueDate),
+        'veterinarian_name': _nullableText(veterinarianName),
+        'clinic_name': _nullableText(clinicName),
+        'notes': _nullableText(notes),
+        'record_source': 'manual',
+        'is_owner_reported': true,
+        'created_by': user.id,
+        'source_image_path': evidencePath,
       });
     } catch (_) {
       if (evidencePath != null) {
         try {
           await storage.remove([evidencePath]);
-        } catch (cleanupError) {
-          // Keep the original save error; an orphan can be cleaned up later.
-          // ignore: avoid_print
+        } catch (_) {
+          // Keep the original save error if cleanup also fails.
         }
       }
       rethrow;
     }
+  }
+
+  Future<String> createEvidenceSignedUrl(String path) {
+    return _client.storage.from('vaccination-cards').createSignedUrl(path, 300);
   }
 
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords() async {
