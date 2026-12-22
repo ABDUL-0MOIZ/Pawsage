@@ -41,6 +41,10 @@ class VaccinationRepositoryImpl implements VaccinationRepository {
   }
 
   @override
+  Future<String> createEvidenceSignedUrl(String path) =>
+      _remote.createEvidenceSignedUrl(path);
+
+  @override
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords() =>
       _remote.getOwnerVaccinationRecords();
 }
