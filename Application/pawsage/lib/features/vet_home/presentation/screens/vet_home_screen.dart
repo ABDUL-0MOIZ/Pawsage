@@ -4,6 +4,7 @@ import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/coming_soon.dart';
 import '../../../../shared/widgets/profile_tab.dart';
 import '../widgets/vet_dashboard_tab.dart';
+import 'vet_appointments_tab.dart';
 
 class VetHomeScreen extends StatelessWidget {
   const VetHomeScreen({super.key});
@@ -13,10 +14,7 @@ class VetHomeScreen extends StatelessWidget {
     return AppShell(
       tabs: const [
         VetDashboardTab(),
-        ComingSoonTab(
-          title: 'Appointments',
-          icon: Icons.calendar_month_outlined,
-        ),
+        VetAppointmentsTab(),
         ComingSoonTab(title: 'Patients', icon: Icons.groups_outlined),
         ProfileTab(),
       ],
