@@ -199,6 +199,7 @@ class _ScanVaccinationCardScreenState
     Navigator.of(context).pop({
       'vaccineName': name,
       'doseDate': _doseDate,
+      'imagePath': _image?.path,
     });
   }
 
