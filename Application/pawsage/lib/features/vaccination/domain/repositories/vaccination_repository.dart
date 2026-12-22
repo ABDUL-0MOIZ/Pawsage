@@ -19,5 +19,7 @@ abstract class VaccinationRepository {
     String? evidenceMimeType,
   });
 
+  Future<String> createEvidenceSignedUrl(String path);
+
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords();
 }
