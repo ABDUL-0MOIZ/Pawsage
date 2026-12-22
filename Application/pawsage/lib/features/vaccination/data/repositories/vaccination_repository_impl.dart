@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/entities/vaccination_pet.dart';
 import '../../domain/entities/vaccination_record.dart';
 import '../../domain/repositories/vaccination_repository.dart';
@@ -20,6 +22,9 @@ class VaccinationRepositoryImpl implements VaccinationRepository {
     String? veterinarianName,
     String? clinicName,
     String? notes,
+    Uint8List? evidenceBytes,
+    String? evidenceExtension,
+    String? evidenceMimeType,
   }) {
     return _remote.saveManualVaccination(
       petId: petId,
@@ -29,6 +34,9 @@ class VaccinationRepositoryImpl implements VaccinationRepository {
       veterinarianName: veterinarianName,
       clinicName: clinicName,
       notes: notes,
+      evidenceBytes: evidenceBytes,
+      evidenceExtension: evidenceExtension,
+      evidenceMimeType: evidenceMimeType,
     );
   }
 
