@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_shell.dart';
-import '../../../../core/widgets/coming_soon.dart';
 import '../../../../shared/widgets/profile_tab.dart';
 import '../../widgets/owner_dashboard_tab.dart';
 import '../../../vet_home/presentation/providers/owner_providers.dart';
 import 'pet_management_screen.dart';
+import 'vet_search_tab.dart';
 
 class OwnerHomeScreen extends ConsumerWidget {
   const OwnerHomeScreen({super.key});
@@ -26,7 +26,7 @@ class OwnerHomeScreen extends ConsumerWidget {
       tabs: const [
         OwnerDashboardTab(),
         PetManagementScreen(),
-        ComingSoonTab(title: 'Find a Vet', icon: Icons.local_hospital_outlined),
+        VetSearchTab(),
         ProfileTab(),
       ],
       items: const [
