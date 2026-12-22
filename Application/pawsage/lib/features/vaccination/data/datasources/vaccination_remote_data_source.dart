@@ -53,14 +53,22 @@ class VaccinationRemoteDataSource {
       if (evidenceBytes != null) {
         final extension = (evidenceExtension ?? 'jpg').toLowerCase();
         if (!const ['jpg', 'jpeg', 'png', 'webp'].contains(extension)) {
-          throw ArgumentError('Only JPG, PNG, or WEBP evidence images are supported.');
+          throw ArgumentError(
+            'Only JPG, PNG, or WEBP evidence images are supported.',
+          );
         }
-        evidencePath = '${user.id}/$petId/${DateTime.now().microsecondsSinceEpoch}.$extension';
+        evidencePath =
+            '${user.id}/$petId/${DateTime.now().microsecondsSinceEpoch}.$extension';
         await storage.uploadBinary(
           evidencePath,
           evidenceBytes,
           fileOptions: FileOptions(
-            contentType: evidenceMimeType ?? (extension == 'png' ? 'image/png' : extension == 'webp' ? 'image/webp' : 'image/jpeg'),
+            contentType: evidenceMimeType ??
+                (extension == 'png'
+                    ? 'image/png'
+                    : extension == 'webp'
+                        ? 'image/webp'
+                        : 'image/jpeg'),
             upsert: false,
           ),
         );
