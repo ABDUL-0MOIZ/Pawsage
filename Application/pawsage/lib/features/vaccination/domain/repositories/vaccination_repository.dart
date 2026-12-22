@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../entities/vaccination_pet.dart';
 import '../entities/vaccination_record.dart';
 
@@ -12,6 +14,9 @@ abstract class VaccinationRepository {
     String? veterinarianName,
     String? clinicName,
     String? notes,
+    Uint8List? evidenceBytes,
+    String? evidenceExtension,
+    String? evidenceMimeType,
   });
 
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords();
