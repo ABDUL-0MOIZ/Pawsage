@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/supabse_clint.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -26,11 +27,38 @@ final ownerAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dy
   }).toList();
 });
 
+/// Refreshes the owner's appointment query whenever one of their requests changes.
+final ownerAppointmentsRealtimeProvider = Provider.autoDispose<void>((ref) {
+  final user = ref.watch(currentUserProvider).value;
+  if (user == null) return;
+
+  final db = ref.watch(supabaseProvider);
+  final channel = db
+      .channel('owner-appointments-${user.id}')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'consultation_requests',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'owner_id',
+          value: user.id,
+        ),
+        callback: (_) => ref.invalidate(ownerAppointmentsProvider),
+      )
+      .subscribe();
+
+  ref.onDispose(() {
+    db.removeChannel(channel);
+  });
+});
+
 class AppointmentsScreen extends ConsumerWidget {
   const AppointmentsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(ownerAppointmentsRealtimeProvider);
     final state = ref.watch(ownerAppointmentsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('My appointments')),
