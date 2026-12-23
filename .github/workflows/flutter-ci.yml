@@ -1,0 +1,48 @@
+name: Flutter CI
+
+on:
+  push:
+    branches:
+      - Abrar
+    paths:
+      - "Application/pawsage/**"
+      - ".github/workflows/flutter-ci.yml"
+  pull_request:
+    branches:
+      - Abrar
+    paths:
+      - "Application/pawsage/**"
+      - ".github/workflows/flutter-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test Flutter app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Application/pawsage
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze project
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
