@@ -1,30 +1,42 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:pawsage/main.dart';
+import 'package:pawsage/core/router/app_router.dart';
+import 'package:pawsage/core/router/route_names.dart';
+import 'package:pawsage/features/auth/domain/entities/app_user.dart';
+import 'package:pawsage/features/auth/domain/entities/user_role.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('homeFor', () {
+    test('routes owners to owner home', () {
+      const user = AppUser(
+        id: 'owner-id',
+        email: 'owner@example.com',
+        fullName: 'Test Owner',
+        role: UserRole.owner,
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(homeFor(user), RouteNames.ownerHome);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('routes admins to admin home', () {
+      const user = AppUser(
+        id: 'admin-id',
+        email: 'admin@example.com',
+        fullName: 'Test Admin',
+        role: UserRole.admin,
+      );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      expect(homeFor(user), RouteNames.adminHome);
+    });
+
+    test('routes vets without an application to registration', () {
+      const user = AppUser(
+        id: 'vet-id',
+        email: 'vet@example.com',
+        fullName: 'Test Vet',
+        role: UserRole.vet,
+      );
+
+      expect(homeFor(user), RouteNames.vetRegistration);
+    });
   });
 }
