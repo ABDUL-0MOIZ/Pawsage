@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/supabse_clint.dart';
+import '../../../../core/services/appointment_notification_service.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 
 final ownerAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
@@ -33,6 +36,19 @@ final ownerAppointmentsRealtimeProvider = Provider.autoDispose<void>((ref) {
   if (user == null) return;
 
   final db = ref.watch(supabaseProvider);
+  final lastKnownStatuses = <String, String>{};
+  ref.listen(ownerAppointmentsProvider, (_, next) {
+    next.whenData((rows) {
+      lastKnownStatuses
+        ..clear()
+        ..addEntries(rows.map((row) => MapEntry(
+          row['id'] as String,
+          row['status'] as String,
+        )));
+    });
+  });
+  unawaited(AppointmentNotificationService.instance.requestPermission());
+
   final channel = db
       .channel('owner-appointments-${user.id}')
       .onPostgresChanges(
@@ -44,7 +60,24 @@ final ownerAppointmentsRealtimeProvider = Provider.autoDispose<void>((ref) {
           column: 'owner_id',
           value: user.id,
         ),
-        callback: (_) => ref.invalidate(ownerAppointmentsProvider),
+        callback: (payload) {
+          final record = payload.newRecord;
+          final requestId = record['id'] as String?;
+          final newStatus = record['status'] as String?;
+          if (requestId != null && newStatus != null) {
+            final previousStatus = lastKnownStatuses[requestId];
+            if (previousStatus != null && previousStatus != newStatus) {
+              unawaited(
+                AppointmentNotificationService.instance.showStatusUpdate(
+                  requestId: requestId,
+                  status: newStatus,
+                ),
+              );
+            }
+            lastKnownStatuses[requestId] = newStatus;
+          }
+          ref.invalidate(ownerAppointmentsProvider);
+        },
       )
       .subscribe();
 
