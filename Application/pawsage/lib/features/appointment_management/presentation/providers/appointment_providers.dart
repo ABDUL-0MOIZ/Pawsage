@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/supabse_clint.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -35,4 +36,28 @@ final myAvailabilityProvider =
   return ref
       .watch(appointmentRepositoryProvider)
       .getSlots(user.id, includeBooked: true);
+});
+
+final managedAppointmentsRealtimeProvider =
+    Provider.autoDispose.family<void, bool>((ref, isVet) {
+  final user = ref.watch(currentUserProvider).value;
+  if (user == null) return;
+
+  final client = ref.watch(supabaseProvider);
+  final channel = client
+      .channel('managed-appointments-${isVet ? 'vet' : 'owner'}-${user.id}')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'consultation_requests',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: isVet ? 'vet_id' : 'owner_id',
+          value: user.id,
+        ),
+        callback: (_) => ref.invalidate(managedAppointmentsProvider(isVet)),
+      )
+      .subscribe();
+
+  ref.onDispose(() => client.removeChannel(channel));
 });
