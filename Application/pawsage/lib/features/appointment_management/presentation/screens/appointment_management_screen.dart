@@ -213,6 +213,7 @@ class _AppointmentManagementScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(managedAppointmentsRealtimeProvider(widget.isVet));
     final requests = ref.watch(managedAppointmentsProvider(widget.isVet));
 
     return Scaffold(
