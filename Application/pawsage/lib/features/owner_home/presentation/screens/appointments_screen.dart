@@ -7,26 +7,30 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/supabse_clint.dart';
 import '../../../../core/services/appointment_notification_service.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../appointment_management/presentation/providers/appointment_providers.dart';
 
 final ownerAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final user = await ref.watch(currentUserProvider.future);
   if (user == null) throw StateError('Please sign in again.');
   final db = ref.watch(supabaseProvider);
-  final requests = await db.from('consultation_requests')
-      .select('id, pet_id, vet_id, reason, status, appointment_at, created_at')
-      .eq('owner_id', user.id)
-      .order('created_at', ascending: false);
+  final requests = await ref.watch(managedAppointmentsProvider(false).future);
   if (requests.isEmpty) return [];
-  final petIds = requests.map((r) => r['pet_id'] as String).toSet().toList();
-  final vetIds = requests.map((r) => r['vet_id'] as String).toSet().toList();
+  final petIds = requests.map((r) => r.petId).toSet().toList();
+  final vetIds = requests.map((r) => r.vetId).toSet().toList();
   final pets = await db.from('pets').select('id, name').inFilter('id', petIds);
   final vets = await db.from('vet_directory').select('vet_id, display_name, clinic_name').inFilter('vet_id', vetIds);
   final petNames = {for (final p in pets) p['id'] as String: p['name'] as String};
   final vetNames = {for (final v in vets) v['vet_id'] as String: (v['display_name'] ?? v['clinic_name'] ?? 'Veterinarian') as String};
   return requests.map((r) => {
-    ...Map<String, dynamic>.from(r),
-    'pet_name': petNames[r['pet_id']] ?? 'Pet',
-    'vet_name': vetNames[r['vet_id']] ?? 'Veterinarian',
+    'id': r.id,
+    'pet_id': r.petId,
+    'vet_id': r.vetId,
+    'reason': r.reason,
+    'status': r.status,
+    'appointment_at': r.appointmentAt?.toIso8601String(),
+    'created_at': r.createdAt.toIso8601String(),
+    'pet_name': petNames[r.petId] ?? 'Pet',
+    'vet_name': vetNames[r.vetId] ?? 'Veterinarian',
   }).toList();
 });
 
