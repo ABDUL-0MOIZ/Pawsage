@@ -28,6 +28,15 @@ class AuthRemoteDataSource {
       data: {'full_name': fullName, 'phone': phone},
       emailRedirectTo: Env.emailVerificationRedirect,
     );
+
+    // Supabase returns an empty identities list for an existing email
+    // when email confirmation is enabled. Do not treat that as a new signup.
+    if (result.user?.identities?.isEmpty ?? false) {
+      throw const AuthException(
+        'An account already exists with this email. Please sign in instead.',
+      );
+    }
+
     // Email confirmation required: user will return through the app deep link.
   }
 
@@ -52,6 +61,14 @@ class AuthRemoteDataSource {
         'Unable to create your account. Please try again.',
       );
     }
+
+    // Apply the same duplicate-email protection to veterinarian registration.
+    if (user.identities?.isEmpty ?? false) {
+      throw const AuthException(
+        'An account already exists with this email. Please sign in instead.',
+      );
+    }
+
     if (result.session == null) {
       throw const AuthException(
         'Email confirmation is enabled. Verify your email and sign in to finish your application.',
