@@ -162,7 +162,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _ocrMessage = 'Could not read one of the files. You can still enter details manually.';
+        _ocrMessage = 'Could not read one of the files. You can review and complete any details OCR could not read.';
       });
       showAppSnackBar(context, 'Document reading failed. Please check the file and try again.');
     } finally {
