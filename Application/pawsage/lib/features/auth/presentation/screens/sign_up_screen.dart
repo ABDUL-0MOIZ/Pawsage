@@ -476,7 +476,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             },
           ),
           trailing: IconButton(
-            tooltip: 'Remove \${document.name}',
+            tooltip: 'Remove ${document.name}',
             icon: const Icon(Icons.close),
             onPressed: () => setState(() {
               _documents.removeAt(index);
