@@ -129,6 +129,13 @@ class AppException implements Exception {
     final detail = _debugDetail(e.code, e.message);
     switch (e.code) {
       case '23505':
+        if (e.message.contains('vet_profiles_license_number_key')) {
+          return const AppException(
+            'This veterinary license or registration number is already registered. '
+            'Please check the number and try again.',
+            title: 'Duplicate registration number',
+          );
+        }
         return AppException(
           'This record already exists.$detail',
           title: 'Already exists',
