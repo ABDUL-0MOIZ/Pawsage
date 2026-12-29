@@ -77,7 +77,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         ),
       );
       if (reason == null) return;
-      if (reason!.isEmpty) { message('Please enter a rejection reason.'); return; }
+      if (reason.isEmpty) { message('Please enter a rejection reason.'); return; }
     }
     setState(() => busy = true);
     try {
@@ -90,7 +90,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
       await loadData();
       if (mounted) message(approve ? 'Vet approved successfully.' : 'Application rejected.');
     } catch (e) {
-      if (mounted) message('Could not update application: ' + e.toString());
+      if (mounted) message('Could not update application: $e');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -177,7 +177,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         contentPadding: EdgeInsets.zero,
         leading: const CircleAvatar(backgroundColor: Color(0xFFFFF4E5), child: Icon(Icons.fact_check_outlined, color: Color(0xFFB7791F))),
         title: const Text('Vet applications', style: TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(countVet('pending').toString() + ' application(s) waiting for review'),
+        subtitle: Text(${countVet('pending')} application(s) waiting for review),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => setState(() => tab = 1),
       )),
@@ -215,7 +215,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text((vet['clinic_name'] ?? 'Veterinary clinic').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text('License: ' + (vet['license_number'] ?? 'Not provided').toString(), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            Text("License: ${vet['license_number'] ?? 'Not provided'}", style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ])),
           statusChip(status),
         ]),
@@ -335,7 +335,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.network(url, height: 190, width: double.infinity, fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Text('Image preview unavailable')),
+                    errorBuilder: (_, _, _) => const Text('Image preview unavailable')),
                 )
               else if (url != null)
                 const Text('PDF/document is ready. Copy its secure link and open it in your browser.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
@@ -496,7 +496,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
   Widget detail(String label, dynamic value) {
     final shown = (value ?? '').toString();
     if (shown.isEmpty) return const SizedBox.shrink();
-    return Padding(padding: const EdgeInsets.only(bottom: 5), child: Text(label + ': ' + shown, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)));
+    return Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('$label: $shown', style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)));
   }
 
   Widget statusChip(String value) {
