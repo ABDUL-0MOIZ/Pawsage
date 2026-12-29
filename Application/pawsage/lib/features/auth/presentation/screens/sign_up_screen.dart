@@ -140,6 +140,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           extension: extension,
         );
 
+        if (!mounted) return;
+
         final docType = _guessDocumentType(text);
         _documents.add(
           _RegistrationDocument(
