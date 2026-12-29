@@ -34,7 +34,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     try {
       final db = ref.read(supabaseProvider);
       final p = await db.from('profiles').select().order('created_at', ascending: false);
-      final v = await db.from('vet_profiles').select().order('created_at', ascending: false);
+      // Sprint 2 TID20: review the oldest pending applications first.
+      final v = await db.from('vet_profiles').select().order('created_at', ascending: true);
       final docs = await db.from('vet_documents').select().order('created_at', ascending: true);
       final petRows = await db.from('pets').select('id');
       if (!mounted) return;
