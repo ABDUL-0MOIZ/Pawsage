@@ -223,6 +223,7 @@ class AuthRemoteDataSource {
         full_name,
         phone,
         role,
+        account_status,
         vet_profiles!vet_profiles_user_id_fkey(
           user_id,
           verification_status

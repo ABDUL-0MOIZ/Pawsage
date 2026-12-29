@@ -1,4 +1,3 @@
-
 import 'user_role.dart';
 import 'verification_status.dart';
 
@@ -11,6 +10,7 @@ class AppUser {
     this.phone,
     this.vetStatus,
     this.hasVetApplication = false,
+    this.accountStatus = 'active',
   });
 
   final String id;
@@ -18,14 +18,11 @@ class AppUser {
   final String fullName;
   final String? phone;
   final UserRole role;
-
-  // Sirf vet ke liye.
   final VerificationStatus? vetStatus;
-
-  // True only when a vet application exists.
   final bool hasVetApplication;
+  final String accountStatus;
 
+  bool get isRestricted => accountStatus == 'restricted';
   bool get isApprovedVet =>
-      role == UserRole.vet &&
-          vetStatus == VerificationStatus.approved;
+      role == UserRole.vet && vetStatus == VerificationStatus.approved;
 }
