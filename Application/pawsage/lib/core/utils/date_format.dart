@@ -1,4 +1,5 @@
 /// Small date helpers (no extra package needed).
+library;
 
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
