@@ -97,7 +97,7 @@ class _RecordVaccinationScreenState
         padding: EdgeInsets.symmetric(vertical: 18),
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (_, __) => _PetMessage(
+      error: (_, _) => _PetMessage(
         message: 'Could not load your pets. Please try again.',
         actionLabel: 'Retry',
         onAction: () => ref.invalidate(ownerPetsProvider),
@@ -120,7 +120,7 @@ class _RecordVaccinationScreenState
             if (pets.length > 1) ...[
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _selectedPet!.id,
+                initialValue: _selectedPet!.id,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Change pet',
@@ -380,7 +380,7 @@ class _RecordVaccinationScreenState
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       disabledBackgroundColor:
-                          AppColors.primary.withOpacity(0.55),
+                          AppColors.primary.withValues(alpha: 0.55),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
