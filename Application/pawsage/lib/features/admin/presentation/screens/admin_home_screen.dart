@@ -391,20 +391,25 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     const SizedBox(height: 10),
     const Center(child: Chip(label: Text('Administrator'), avatar: Icon(Icons.verified_user_outlined, size: 16))),
     const SizedBox(height: 24),
-    panel(ListTile(
-      leading: const Icon(Icons.logout, color: AppColors.error),
-      title: const Text('Sign out', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
-      onTap: () async {
-        final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-          title: const Text('Sign out?'),
-          content: const Text('You will need to sign in again.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out')),
-          ],
-        ));
-        if (ok == true) await ref.read(authRepositoryProvider).signOut();
-      },
+    panel(Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: const Icon(Icons.logout, color: AppColors.error),
+        title: const Text('Sign out', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+        onTap: () async {
+          final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+            title: const Text('Sign out?'),
+            content: const Text('You will need to sign in again.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out')),
+            ],
+          ));
+          if (ok == true) await ref.read(authRepositoryProvider).signOut();
+        },
+      ),
     )),
   ]);
 
