@@ -177,7 +177,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         contentPadding: EdgeInsets.zero,
         leading: const CircleAvatar(backgroundColor: Color(0xFFFFF4E5), child: Icon(Icons.fact_check_outlined, color: Color(0xFFB7791F))),
         title: const Text('Vet applications', style: TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(${countVet('pending')} application(s) waiting for review),
+        subtitle: Text('${countVet('pending')} application(s) waiting for review'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => setState(() => tab = 1),
       )),
