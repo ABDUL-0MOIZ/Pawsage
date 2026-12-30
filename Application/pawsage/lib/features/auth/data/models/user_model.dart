@@ -11,13 +11,11 @@ class UserModel extends AppUser {
     super.phone,
     super.vetStatus,
     super.hasVetApplication,
+    super.accountStatus,
   });
 
-  /// `profiles` row, jis ke saath `vet_profiles(verification_status)` joined ho.
   factory UserModel.fromMap(Map<String, dynamic> map) {
     final role = UserRole.fromString(map['role'] as String?);
-
-    // One-to-one join kabhi object aata hai kabhi list, dono handle
     final vet = map['vet_profiles'];
     Map<String, dynamic>? vetMap;
     if (vet is List && vet.isNotEmpty) {
@@ -25,14 +23,11 @@ class UserModel extends AppUser {
     } else if (vet is Map) {
       vetMap = Map<String, dynamic>.from(vet);
     }
-    final hasVetApplication =
-        role == UserRole.vet && vetMap != null;
-
+    final hasVetApplication = role == UserRole.vet && vetMap != null;
     final vetStatus = vetMap == null
         ? null
-        : VerificationStatus.fromString(
-      vetMap['verification_status'] as String?,
-    );
+        : VerificationStatus.fromString(vetMap['verification_status'] as String?);
+
     return UserModel(
       id: map['id'] as String,
       email: (map['email'] as String?) ?? '',
@@ -41,6 +36,7 @@ class UserModel extends AppUser {
       role: role,
       hasVetApplication: hasVetApplication,
       vetStatus: vetStatus,
+      accountStatus: (map['account_status'] as String?) ?? 'active',
     );
   }
 }

@@ -232,7 +232,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       final year = findValue(['graduation year:', 'year of passing:', 'year:']);
 
       if (_degree.text.trim().isEmpty) {
-        final match = RegExp(r'\b(DVM|BVSc|B.V.Sc|Doctor of Veterinary Medicine)\b', caseSensitive: false).firstMatch(text);
+        final match = RegExp(
+          r'\b(DVM|BVSc|B\.V\.Sc|Doctor of Veterinary Medicine)\b',
+          caseSensitive: false,
+        ).firstMatch(text);
         if (degree != null) {
           _degree.text = degree;
         } else if (match != null) {
@@ -252,8 +255,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
     if (docType == 'license') {
       final number = findValue(['license number:', 'licence number:', 'registration no:', 'registration number:']);
-      final authority = findValue(['issuing authority:', 'issued by:', 'authority:']);
-
+      final authority = findValue([
+        'issuing authority:',
+        'issued by:',
+        'authority:',
+        'veterinary council:',
+      ]);
       if (_license.text.trim().isEmpty && number != null) {
         _license.text = number;
       }
@@ -261,7 +268,18 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         _authority.text = authority;
       }
     }
+    if (docType == 'clinic_registration') {
+      final clinic = findValue([
+        'clinic name:',
+        'practice name:',
+        'name of clinic:',
+        'establishment name:',
+      ]);
 
+      if (_clinic.text.trim().isEmpty && clinic != null) {
+        _clinic.text = clinic;
+      }
+    }
     if (mounted) setState(() {});
   }
 

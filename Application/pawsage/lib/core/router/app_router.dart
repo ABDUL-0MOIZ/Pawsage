@@ -62,6 +62,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     // Signed out
     if (user == null) return isPublic ? null : RouteNames.signIn;
 
+    // Restricted accounts cannot enter protected areas.
+    if (user.isRestricted) return isPublic ? null : RouteNames.signIn;
+
     // Signed in: login screens ya splash par na rukein
     final home = homeFor(user);
     if (isPublic || loc == RouteNames.splash) return home;

@@ -21,6 +21,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
   List<Map<String, dynamic>> profiles = [];
   List<Map<String, dynamic>> vets = [];
   List<Map<String, dynamic>> vetDocuments = [];
+  int pets = 0;
+  String userSearchQuery = '';
 
   @override
   void initState() {
@@ -33,13 +35,16 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     try {
       final db = ref.read(supabaseProvider);
       final p = await db.from('profiles').select().order('created_at', ascending: false);
-      final v = await db.from('vet_profiles').select().order('created_at', ascending: false);
+      // Sprint 2 TID20: review the oldest pending applications first.
+      final v = await db.from('vet_profiles').select().order('created_at', ascending: true);
       final docs = await db.from('vet_documents').select().order('created_at', ascending: true);
+      final petRows = await db.from('pets').select('id');
       if (!mounted) return;
       setState(() {
         profiles = List<Map<String, dynamic>>.from(p);
         vets = List<Map<String, dynamic>>.from(v);
         vetDocuments = List<Map<String, dynamic>>.from(docs);
+        pets = petRows.length;
         loading = false;
       });
     } catch (e) {
@@ -82,12 +87,14 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         'rejection_reason': approve ? null : reason,
         'reviewed_by': admin.id,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('user_id', vet['user_id']).select('user_id').single();
-      if (!mounted) return;
+      })
+          .eq('user_id', vet['user_id'])
+          .select('user_id')
+          .single();
       await loadData();
       if (mounted) message(approve ? 'Vet approved successfully.' : 'Application rejected.');
     } catch (e) {
-      if (mounted) message('Could not update application: ' + e.toString());
+      if (mounted) message('Could not update application: $e');
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -149,11 +156,11 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
       const SizedBox(height: 20),
       GridView.count(
         crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.48,
+        crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.22,
         children: [
           stat('Total users', profiles.length.toString(), Icons.people_alt_outlined, const Color(0xFFEAF1FF), const Color(0xFF4169B1)),
           stat('Pet owners', countRole('owner').toString(), Icons.favorite_border, const Color(0xFFFFEEF0), const Color(0xFFD45B72)),
-          stat('Vet applications', vets.length.toString(), Icons.assignment_outlined, const Color(0xFFEAF6EF), AppColors.primary),
+          stat('Registered pets', pets.toString(), Icons.pets, const Color(0xFFEAF6EF), AppColors.primary),
           stat('Pending vets', countVet('pending').toString(), Icons.pending_actions, const Color(0xFFFFF4E5), const Color(0xFFB7791F)),
         ],
       ),
@@ -174,7 +181,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         contentPadding: EdgeInsets.zero,
         leading: const CircleAvatar(backgroundColor: Color(0xFFFFF4E5), child: Icon(Icons.fact_check_outlined, color: Color(0xFFB7791F))),
         title: const Text('Vet applications', style: TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(countVet('pending').toString() + ' application(s) waiting for review'),
+        subtitle: Text('${countVet('pending')} application(s) waiting for review'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => setState(() => tab = 1),
       )),
@@ -212,7 +219,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text((vet['clinic_name'] ?? 'Veterinary clinic').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text('License: ' + (vet['license_number'] ?? 'Not provided').toString(), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            Text("License: ${vet['license_number'] ?? 'Not provided'}", style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ])),
           statusChip(status),
         ]),
@@ -332,7 +339,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.network(url, height: 190, width: double.infinity, fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Text('Image preview unavailable')),
+                    errorBuilder: (_, _, _) => const Text('Image preview unavailable')),
                 )
               else if (url != null)
                 const Text('PDF/document is ready. Copy its secure link and open it in your browser.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
@@ -355,29 +362,126 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     );
   }
 
-  Widget userList() => ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
-    Text('Platform users', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-    const SizedBox(height: 5),
-    Text(profiles.length.toString() + ' registered account(s)', style: const TextStyle(color: AppColors.textSecondary)),
-    const SizedBox(height: 16),
-    ...profiles.map((p) {
+  Widget userList() {
+    final query = userSearchQuery.trim().toLowerCase();
+    final filteredProfiles = profiles.where((p) {
+      if (query.isEmpty) return true;
+      final searchable = [
+        p['full_name'],
+        p['email'],
+        p['id'],
+        p['role'],
+        p['account_status'],
+      ].where((value) => value != null).join(' ').toLowerCase();
+      return searchable.contains(query);
+    }).toList();
+
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
+      Text('Platform users', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 5),
+      Text('${profiles.length} registered account(s)', style: const TextStyle(color: AppColors.textSecondary)),
+      const SizedBox(height: 16),
+      TextField(
+        onChanged: (value) => setState(() => userSearchQuery = value),
+        decoration: InputDecoration(
+          hintText: 'Search by name, email, ID or role...',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: userSearchQuery.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () => setState(() => userSearchQuery = ''),
+                  icon: const Icon(Icons.close),
+                ),
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFECECF0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFECECF0)),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      if (filteredProfiles.isEmpty)
+        empty(
+          'No users found',
+          query.isEmpty ? 'Registered users will appear here.' : 'Try another name, email, ID or role.',
+        ),
+      ...filteredProfiles.map((p) {
       final name = (p['full_name'] ?? 'Unnamed user').toString();
       final role = (p['role'] ?? 'owner').toString();
+      final restricted = p['account_status'] == 'restricted';
+      final userId = (p['id'] ?? '').toString();
       return Container(
         margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFECECF0))),
-        child: Row(children: [
-          CircleAvatar(backgroundColor: AppColors.primarySoft, child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text((p['email'] ?? '').toString(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-          ])),
-          statusChip(role),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            CircleAvatar(backgroundColor: AppColors.primarySoft, child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text((p['email'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ])),
+            const SizedBox(width: 8),
+            statusChip(role),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            statusChip(restricted ? 'restricted' : 'active'),
+            const Spacer(),
+            if (role != 'admin')
+              TextButton.icon(
+                onPressed: busy || userId.isEmpty ? null : () => changeAccountAccess(userId, restricted),
+                icon: Icon(restricted ? Icons.lock_open_outlined : Icons.block_outlined, size: 17),
+                label: Text(restricted ? 'Restore account' : 'Restrict account'),
+                style: TextButton.styleFrom(foregroundColor: restricted ? AppColors.primary : AppColors.error),
+              ),
+          ]),
         ]),
       );
-    }),
-  ]);
+      }),
+    ]);
+  }
+
+  Future<void> changeAccountAccess(String userId, bool currentlyRestricted) async {
+    final restrict = !currentlyRestricted;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(restrict ? 'Restrict this account?' : 'Restore this account?'),
+        content: Text(restrict
+            ? 'This user will be blocked from signing in until an administrator restores access.'
+            : 'This user will be able to sign in again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(restrict ? 'Restrict' : 'Restore')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => busy = true);
+    try {
+      final response = await ref.read(supabaseProvider).functions.invoke(
+        'admin-account-access',
+        body: {'user_id': userId, 'action': restrict ? 'restrict' : 'restore'},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw Exception('Request failed (${response.status}).');
+      }
+      await loadData();
+      if (mounted) message(restrict ? 'Account restricted.' : 'Account restored.');
+    } catch (e) {
+      if (mounted) message('Could not change account access: $e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   Widget profile(String name, String email) => ListView(padding: const EdgeInsets.all(22), children: [
     const SizedBox(height: 20),
@@ -416,8 +520,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFECECF0))),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Container(width: 35, height: 35, decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: fg, size: 19)),
-      Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-      Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+      Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
     ]),
   );
 
@@ -441,7 +545,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
   Widget detail(String label, dynamic value) {
     final shown = (value ?? '').toString();
     if (shown.isEmpty) return const SizedBox.shrink();
-    return Padding(padding: const EdgeInsets.only(bottom: 5), child: Text(label + ': ' + shown, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)));
+    return Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('$label: $shown', style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)));
   }
 
   Widget statusChip(String value) {
@@ -452,7 +556,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child: Text(value.toUpperCase(), style: TextStyle(fontSize: 9.5, letterSpacing: .4, fontWeight: FontWeight.w800, color: color)),
+      child: Text(value.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5, letterSpacing: .4, fontWeight: FontWeight.w800, color: color)),
     );
   }
 
