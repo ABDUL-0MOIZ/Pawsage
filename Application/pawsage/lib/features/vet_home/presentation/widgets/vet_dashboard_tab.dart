@@ -15,6 +15,7 @@ import '../../../../core/widgets/round_icon_button.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../vaccination/presentation/screens/vet_patient_vaccinations_screen.dart';
 import '../../domain/entities/appointment.dart';
 import '../../domain/entities/vet_dashboard.dart';
 import '../providers/vet_home_providers.dart';
@@ -185,7 +186,11 @@ class _VetDashboardTabState extends ConsumerState<VetDashboardTab> {
                 label: 'Medical Records',
                 icon: Icons.folder_open_rounded,
                 accent: Accent.green,
-                onTap: () => showComingSoon(context, 'Medical records'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const VetPatientVaccinationsScreen(),
+                  ),
+                ),
               ),
               QuickAction(
                 label: 'Prescriptions',
