@@ -71,4 +71,3 @@ class VaccinationDateField extends StatelessWidget {
     );
   }
 }
-
