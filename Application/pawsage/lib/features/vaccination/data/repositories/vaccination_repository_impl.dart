@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/entities/vaccination_pet.dart';
 import '../../domain/entities/vaccination_record.dart';
 import '../../domain/repositories/vaccination_repository.dart';
@@ -16,26 +18,33 @@ class VaccinationRepositoryImpl implements VaccinationRepository {
     required String petId,
     required String vaccineName,
     required DateTime doseDate,
-    String recordSource = 'manual',
     DateTime? nextDueDate,
     String? veterinarianName,
     String? clinicName,
     String? notes,
+    Uint8List? evidenceBytes,
+    String? evidenceExtension,
+    String? evidenceMimeType,
   }) {
     return _remote.saveManualVaccination(
       petId: petId,
       vaccineName: vaccineName,
       doseDate: doseDate,
-      recordSource: recordSource,
       nextDueDate: nextDueDate,
       veterinarianName: veterinarianName,
       clinicName: clinicName,
       notes: notes,
+      evidenceBytes: evidenceBytes,
+      evidenceExtension: evidenceExtension,
+      evidenceMimeType: evidenceMimeType,
     );
   }
+
+  @override
+  Future<String> createEvidenceSignedUrl(String path) =>
+      _remote.createEvidenceSignedUrl(path);
 
   @override
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords() =>
       _remote.getOwnerVaccinationRecords();
 }
-
