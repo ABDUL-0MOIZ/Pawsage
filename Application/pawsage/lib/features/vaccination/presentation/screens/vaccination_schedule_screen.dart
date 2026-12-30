@@ -1,23 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import 'record_vaccination_screen.dart';
-import '../../domain/entities/vaccination_pet.dart';
+import '../../../../core/router/route_names.dart';
 import '../../domain/entities/vaccination_record.dart';
 import '../providers/vaccination_providers.dart';
 
 /// S1-15: displays vaccination history and upcoming due dates for owner pets.
 class VaccinationScheduleScreen extends ConsumerWidget {
-  const VaccinationScheduleScreen({super.key, required this.pet});
+  const VaccinationScheduleScreen({super.key, this.petId});
 
-  final VaccinationPet pet;
-  String? get petId => pet.id;
-  void record(BuildContext context) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => RecordVaccinationScreen(pet: pet),
-    ));
-  }
+  final String? petId;
 
   String _formatDate(DateTime date) {
     const months = [
@@ -38,7 +32,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         title: Text(
-          'Vaccines · ${pet.name}',
+          petId == null ? 'Vaccination Schedule' : 'Pet Vaccination Schedule',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
@@ -46,9 +40,16 @@ class VaccinationScheduleScreen extends ConsumerWidget {
         ),
         leading: IconButton(
           tooltip: 'Back',
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: () => ref.invalidate(vaccinationRecordsProvider),
+            icon: const Icon(Icons.refresh, color: AppColors.primary),
+          ),
+        ],
       ),
       body: recordsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -74,7 +75,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                   ? 'Your pets’ vaccination history and next due dates will appear here.'
                   : 'This pet does not have any saved vaccination records yet.',
               actionLabel: 'Record vaccination',
-              onAction: () => record(context),
+              onAction: () => context.push(RouteNames.recordVaccination),
             );
           }
 
@@ -91,7 +92,6 @@ class VaccinationScheduleScreen extends ConsumerWidget {
               await ref.read(vaccinationRecordsProvider.future);
             },
             child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
               children: [
                 _ScheduleSummary(
@@ -153,7 +153,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                 ],
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: () => record(context),
+                  onPressed: () => context.push(RouteNames.recordVaccination),
                   icon: const Icon(Icons.add),
                   label: const Text('Record another vaccination'),
                 ),
@@ -245,7 +245,7 @@ class _SectionTitle extends StatelessWidget {
       );
 }
 
-class _VaccinationRecordCard extends StatelessWidget {
+class _VaccinationRecordCard extends ConsumerWidget {
   const _VaccinationRecordCard({
     required this.record,
     required this.formatDate,
@@ -255,7 +255,7 @@ class _VaccinationRecordCard extends StatelessWidget {
   final String Function(DateTime) formatDate;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final dueDate = record.nextDueDate;
     final status = dueDate == null
         ? 'Due date not recorded'
@@ -329,6 +329,45 @@ class _VaccinationRecordCard extends StatelessWidget {
               fontSize: 12,
             ),
           ),
+          if (record.sourceImagePath != null) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () async {
+                try {
+                  final url = await ref
+                      .read(vaccinationRepositoryProvider)
+                      .createEvidenceSignedUrl(record.sourceImagePath!);
+                  if (!context.mounted) return;
+                  await showDialog<void>(
+                    context: context,
+                    builder: (dialogContext) => Dialog(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: InteractiveViewer(
+                          child: Image.network(
+                            url,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text('Could not load this evidence image.'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Could not open vaccination evidence.')),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.image_outlined, size: 17),
+              label: const Text('View attached evidence'),
+            ),
+          ],
           if (record.isOwnerReported) ...[
             const SizedBox(height: 8),
             const Text(
@@ -433,4 +472,3 @@ class _ScheduleMessage extends StatelessWidget {
         ),
       );
 }
-
