@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../entities/vaccination_pet.dart';
 import '../entities/vaccination_record.dart';
 
@@ -8,13 +10,16 @@ abstract class VaccinationRepository {
     required String petId,
     required String vaccineName,
     required DateTime doseDate,
-    String recordSource = 'manual',
     DateTime? nextDueDate,
     String? veterinarianName,
     String? clinicName,
     String? notes,
+    Uint8List? evidenceBytes,
+    String? evidenceExtension,
+    String? evidenceMimeType,
   });
+
+  Future<String> createEvidenceSignedUrl(String path);
 
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords();
 }
-

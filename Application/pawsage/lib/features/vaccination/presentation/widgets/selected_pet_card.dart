@@ -39,7 +39,7 @@ class SelectedPetCard extends StatelessWidget {
                     width: 52,
                     height: 52,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Container(
+                    errorBuilder: (_, __, ___) => Container(
                       width: 52,
                       height: 52,
                       color: const Color(0xFFE3F1EC),
@@ -94,4 +94,3 @@ class SelectedPetCard extends StatelessWidget {
     );
   }
 }
-

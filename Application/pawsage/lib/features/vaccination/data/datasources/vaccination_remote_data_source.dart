@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/constants/db_tabels.dart';
 import '../../domain/entities/vaccination_pet.dart';
 import '../../domain/entities/vaccination_record.dart';
 
@@ -15,8 +18,8 @@ class VaccinationRemoteDataSource {
     }
 
     final rows = await _client
-        .from('pets')
-        .select('id, name, species, breed, age')
+        .from(DbTables.pets)
+        .select('id, name, species, breed, date_of_birth, image_url')
         .eq('owner_id', user.id)
         .order('created_at', ascending: false);
 
@@ -29,11 +32,13 @@ class VaccinationRemoteDataSource {
     required String petId,
     required String vaccineName,
     required DateTime doseDate,
-    String recordSource = 'manual',
     DateTime? nextDueDate,
     String? veterinarianName,
     String? clinicName,
     String? notes,
+    Uint8List? evidenceBytes,
+    String? evidenceExtension,
+    String? evidenceMimeType,
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) {
@@ -42,18 +47,60 @@ class VaccinationRemoteDataSource {
       );
     }
 
-    await _client.from('vaccination_records').insert({
-      'pet_id': petId,
-      'vaccine_name': vaccineName.trim(),
-      'dose_date': _dateOnly(doseDate),
-      'next_due_date': nextDueDate == null ? null : _dateOnly(nextDueDate),
-      'veterinarian_name': _nullableText(veterinarianName),
-      'clinic_name': _nullableText(clinicName),
-      'notes': _nullableText(notes),
-      'record_source': recordSource,
-      'is_owner_reported': true,
-      'created_by': user.id,
-    });
+    String? evidencePath;
+    final storage = _client.storage.from('vaccination-cards');
+    try {
+      if (evidenceBytes != null) {
+        final extension = (evidenceExtension ?? 'jpg').toLowerCase();
+        if (!const ['jpg', 'jpeg', 'png', 'webp'].contains(extension)) {
+          throw ArgumentError(
+            'Only JPG, PNG, or WEBP evidence images are supported.',
+          );
+        }
+        evidencePath =
+            '${user.id}/$petId/${DateTime.now().microsecondsSinceEpoch}.$extension';
+        await storage.uploadBinary(
+          evidencePath,
+          evidenceBytes,
+          fileOptions: FileOptions(
+            contentType: evidenceMimeType ??
+                (extension == 'png'
+                    ? 'image/png'
+                    : extension == 'webp'
+                        ? 'image/webp'
+                        : 'image/jpeg'),
+            upsert: false,
+          ),
+        );
+      }
+
+      await _client.from(DbTables.vaccinationRecords).insert({
+        'pet_id': petId,
+        'vaccine_name': vaccineName.trim(),
+        'dose_date': _dateOnly(doseDate),
+        'next_due_date': nextDueDate == null ? null : _dateOnly(nextDueDate),
+        'veterinarian_name': _nullableText(veterinarianName),
+        'clinic_name': _nullableText(clinicName),
+        'notes': _nullableText(notes),
+        'record_source': 'manual',
+        'is_owner_reported': true,
+        'created_by': user.id,
+        'source_image_path': evidencePath,
+      });
+    } catch (_) {
+      if (evidencePath != null) {
+        try {
+          await storage.remove([evidencePath]);
+        } catch (_) {
+          // Keep the original save error if cleanup also fails.
+        }
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> createEvidenceSignedUrl(String path) {
+    return _client.storage.from('vaccination-cards').createSignedUrl(path, 300);
   }
 
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords() async {
@@ -64,13 +111,12 @@ class VaccinationRemoteDataSource {
     }
 
     final rows = await _client
-        .from('vaccination_records')
+        .from(DbTables.vaccinationRecords)
         .select(
           'id, pet_id, vaccine_name, dose_date, next_due_date, '
           'veterinarian_name, clinic_name, notes, record_source, '
-          'is_owner_reported, pet:pets!inner(name)',
+          'is_owner_reported, source_image_path, pet:pets!inner(name)',
         )
-        .eq('created_by', _client.auth.currentUser!.id)
         .order('next_due_date', ascending: true, nullsFirst: false)
         .order('dose_date', ascending: false);
 
@@ -89,4 +135,3 @@ class VaccinationRemoteDataSource {
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 }
-

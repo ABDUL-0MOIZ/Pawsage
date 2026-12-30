@@ -1,3 +1,5 @@
+import '../../../../core/widgets/coming_soon.dart';
+import '../../../vaccination/presentation/providers/vaccination_providers.dart';
 import '../../../health_records/presentation/screens/pet_timeline_screen.dart';
 import '../../../vaccination/domain/entities/vaccination_pet.dart';
 import '../../../vaccination/presentation/screens/vaccination_schedule_screen.dart';
@@ -16,7 +18,7 @@ import '../../data/pet_store.dart';
 import '../../../../core/constants/accents.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_shell.dart';
-import '../../../../core/widgets/coming_soon.dart';
+import 'vet_search_tab.dart';
 import '../../../../core/widgets/quick_action_grid.dart';
 import '../../../../core/widgets/round_icon_button.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -226,7 +228,7 @@ class _WorkspaceState extends State<OwnerWorkspace> {
             ),
           )),
         _petPage(true),
-        const ComingSoonTab(title: 'Find a Vet', icon: Icons.local_hospital_outlined),
+        VetSearchTab(pets: pets, selected: selected),
         const ProfileTab(),
       ],
       items: const [
@@ -251,9 +253,11 @@ class _WorkspaceState extends State<OwnerWorkspace> {
           label: 'Profile',
         ),
       ],
-      centerLabel: 'Symptom Check',
-      centerIcon: Icons.healing,
-      onCenterTap: () => showComingSoon(context, 'Symptom check'),
+      centerLabel: 'Add Pet',
+      centerIcon: Icons.add,
+      onCenterTap: () {
+        if (!loading && error == null) go(_Page.add);
+      },
     );
   }
 

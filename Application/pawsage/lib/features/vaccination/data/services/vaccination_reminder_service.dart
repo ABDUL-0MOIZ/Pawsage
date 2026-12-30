@@ -117,7 +117,7 @@ class VaccinationReminderService {
       await _plugin.zonedSchedule(
         notificationId,
         'Vaccination due today',
-        'Open Pawsage to review your pet’s schedule.',
+        '${record.petName} is due for ${record.vaccineName}.',
         reminderTime,
         const NotificationDetails(
           android: AndroidNotificationDetails(
@@ -149,4 +149,3 @@ class VaccinationReminderService {
     return hash == 0 ? 1 : hash;
   }
 }
-

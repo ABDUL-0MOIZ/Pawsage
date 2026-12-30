@@ -19,15 +19,14 @@ final vaccinationRepositoryProvider = Provider<VaccinationRepository>(
   ),
 );
 
-final ownerPetsProvider = FutureProvider.autoDispose<List<VaccinationPet>>(
+final ownerPetsProvider = FutureProvider<List<VaccinationPet>>(
   (ref) => ref.watch(vaccinationRepositoryProvider).getOwnerPets(),
 );
 
-final vaccinationRecordsProvider = FutureProvider.autoDispose<List<VaccinationRecord>>(
+final vaccinationRecordsProvider = FutureProvider<List<VaccinationRecord>>(
   (ref) => ref.watch(vaccinationRepositoryProvider).getOwnerVaccinationRecords(),
 );
 
 final vaccinationReminderServiceProvider = Provider<VaccinationReminderService>(
   (ref) => VaccinationReminderService.instance,
 );
-

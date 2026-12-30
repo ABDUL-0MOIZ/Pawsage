@@ -22,6 +22,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
   List<Map<String, dynamic>> vets = [];
   List<Map<String, dynamic>> vetDocuments = [];
   int pets = 0;
+  String userSearchQuery = '';
 
   @override
   void initState() {
@@ -358,12 +359,56 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     );
   }
 
-  Widget userList() => ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
-    Text('Platform users', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-    const SizedBox(height: 5),
-    Text('${profiles.length} registered account(s)', style: const TextStyle(color: AppColors.textSecondary)),
-    const SizedBox(height: 16),
-    ...profiles.map((p) {
+  Widget userList() {
+    final query = userSearchQuery.trim().toLowerCase();
+    final filteredProfiles = profiles.where((p) {
+      if (query.isEmpty) return true;
+      final searchable = [
+        p['full_name'],
+        p['email'],
+        p['id'],
+        p['role'],
+        p['account_status'],
+      ].where((value) => value != null).join(' ').toLowerCase();
+      return searchable.contains(query);
+    }).toList();
+
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 24), children: [
+      Text('Platform users', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 5),
+      Text('${profiles.length} registered account(s)', style: const TextStyle(color: AppColors.textSecondary)),
+      const SizedBox(height: 16),
+      TextField(
+        onChanged: (value) => setState(() => userSearchQuery = value),
+        decoration: InputDecoration(
+          hintText: 'Search by name, email, ID or role...',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: userSearchQuery.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () => setState(() => userSearchQuery = ''),
+                  icon: const Icon(Icons.close),
+                ),
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFECECF0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFECECF0)),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      if (filteredProfiles.isEmpty)
+        empty(
+          'No users found',
+          query.isEmpty ? 'Registered users will appear here.' : 'Try another name, email, ID or role.',
+        ),
+      ...filteredProfiles.map((p) {
       final name = (p['full_name'] ?? 'Unnamed user').toString();
       final role = (p['role'] ?? 'owner').toString();
       final restricted = p['account_status'] == 'restricted';
@@ -396,8 +441,9 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
           ]),
         ]),
       );
-    }),
-  ]);
+      }),
+    ]);
+  }
 
   Future<void> changeAccountAccess(String userId, bool currentlyRestricted) async {
     final restrict = !currentlyRestricted;

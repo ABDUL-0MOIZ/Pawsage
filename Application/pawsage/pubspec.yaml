@@ -29,9 +29,7 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   google_mlkit_text_recognition: ^0.15.1
-  flutter_local_notifications: ^19.5.0
-  timezone: ^0.10.1
-  flutter_timezone: ^5.1.1
+
   flutter:
     sdk: flutter
 
@@ -48,6 +46,10 @@ dependencies:
   flutter_secure_storage: 10.3.4
 
   pdfx: ^2.11.1
+  flutter_local_notifications: ^19.5.0
+  timezone: ^0.10.1
+  flutter_timezone: ^5.1.1
+  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:

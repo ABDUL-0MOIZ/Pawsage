@@ -13,6 +13,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
 
   final VaccinationPet pet;
   String? get petId => pet.id;
+
   void record(BuildContext context) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => RecordVaccinationScreen(pet: pet),
@@ -81,6 +82,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
           final withDueDate = visibleRecords
               .where((record) => record.nextDueDate != null)
               .toList();
+
           final withoutDueDate = visibleRecords
               .where((record) => record.nextDueDate == null)
               .toList();
@@ -105,13 +107,19 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                     try {
                       final count = await ref
                           .read(vaccinationReminderServiceProvider)
-                          .syncReminders(records, requestPermission: true);
+                          .syncReminders(
+                        records,
+                        requestPermission: true,
+                      );
+
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(count == 0
-                                ? 'No future vaccination reminders to schedule, or notification permission was denied.'
-                                : '$count vaccination reminder(s) scheduled.'),
+                            content: Text(
+                              count == 0
+                                  ? 'No future vaccination reminders to schedule, or notification permission was denied.'
+                                  : '$count vaccination reminder(s) scheduled.',
+                            ),
                           ),
                         );
                       }
@@ -119,7 +127,9 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Could not schedule reminders. Please try again.'),
+                            content: Text(
+                              'Could not schedule reminders. Please try again.',
+                            ),
                           ),
                         );
                       }
@@ -199,34 +209,37 @@ class _ScheduleSummary extends StatelessWidget {
 }
 
 class _SummaryValue extends StatelessWidget {
-  const _SummaryValue({required this.value, required this.label});
+  const _SummaryValue({
+    required this.value,
+    required this.label,
+  });
 
   final int value;
   final String label;
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$value',
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 10,
-              ),
-            ),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$value',
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-      );
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 10,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -236,13 +249,13 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    title,
+    style: const TextStyle(
+      color: AppColors.textPrimary,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 }
 
 class _VaccinationRecordCard extends StatelessWidget {
@@ -257,13 +270,14 @@ class _VaccinationRecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dueDate = record.nextDueDate;
+
     final status = dueDate == null
         ? 'Due date not recorded'
         : record.isOverdue
-            ? 'Overdue'
-            : record.isDueToday
-                ? 'Due today'
-                : 'Next dose: ${formatDate(dueDate)}';
+        ? 'Overdue'
+        : record.isDueToday
+        ? 'Due today'
+        : 'Next dose: ${formatDate(dueDate)}';
 
     final statusColor = record.isOverdue
         ? const Color(0xFFB3261E)
@@ -282,8 +296,11 @@ class _VaccinationRecordCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.vaccines_outlined,
-                  color: AppColors.primary, size: 20),
+              const Icon(
+                Icons.vaccines_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -352,31 +369,34 @@ class _MissingDueDateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.event_busy, color: AppColors.textSecondary),
-        title: Text(
-          record.vaccineName,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          record.petName,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 11,
-          ),
-        ),
-        trailing: const Text(
-          'Not recorded',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 10,
-          ),
-        ),
-      );
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(
+      Icons.event_busy,
+      color: AppColors.textSecondary,
+    ),
+    title: Text(
+      record.vaccineName,
+      style: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    subtitle: Text(
+      record.petName,
+      style: const TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 11,
+      ),
+    ),
+    trailing: const Text(
+      'Not recorded',
+      style: TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 10,
+      ),
+    ),
+  );
 }
 
 class _ScheduleMessage extends StatelessWidget {
@@ -396,41 +416,40 @@ class _ScheduleMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 44, color: AppColors.primary),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
-                ),
-              ],
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 44, color: AppColors.primary),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-      );
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: onAction,
+              child: Text(actionLabel!),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }
-
