@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/env.dart';
 import 'core/config/secure_local_storage.dart';
+import 'core/services/appointment_notification_service.dart';
 import 'core/router/app_router.dart';
 import 'core/router/route_names.dart';
 import 'features/vaccination/data/services/vaccination_reminder_service.dart';
@@ -26,6 +27,14 @@ Future<void> main() async {
       localStorage: SecureLocalStorage(),
     ),
   );
+
+  // Initialize appointment alerts first so vaccination initialization retains
+  // its notification-tap callback on the shared platform plugin.
+  try {
+    await AppointmentNotificationService.instance.initialize();
+  } catch (error) {
+    debugPrint('Appointment notifications unavailable: $error');
+  }
 
   final initialPetId = await VaccinationReminderService.instance.initialize(
     onNotificationTap: (petId) async {

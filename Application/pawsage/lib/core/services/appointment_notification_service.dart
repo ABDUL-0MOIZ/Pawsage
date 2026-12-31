@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Shows local alerts when an owner's appointment status changes in Realtime.
@@ -14,7 +15,9 @@ class AppointmentNotificationService {
   bool _permissionRequested = false;
 
   Future<void> initialize() async {
-    if (_initialized) return;
+    if (_initialized || kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+         defaultTargetPlatform != TargetPlatform.iOS)) return;
 
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),

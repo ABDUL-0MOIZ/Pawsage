@@ -1,5 +1,7 @@
 import '../../../../core/utils/clinic_location.dart';
 import '../../data/pet_store.dart';
+import 'appointments_screen.dart';
+import '../../../appointment_management/presentation/providers/appointment_providers.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:flutter/material.dart';
@@ -167,6 +169,14 @@ class _VetSearchState extends ConsumerState<VetSearchTab> {
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 16),
+            FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const AppointmentsScreen(),
+              )),
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: const Text('My appointments'),
+            ),
+            const SizedBox(height: 12),
             SearchBar(
               hintText: 'Vet, city, area or clinic',
               leading: const Icon(Icons.search),
@@ -332,6 +342,8 @@ class _RequestState extends ConsumerState<_Request> {
           })
           .select('id')
           .single();
+      ref.invalidate(managedAppointmentsProvider(false));
+      ref.invalidate(ownerAppointmentsProvider);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted)

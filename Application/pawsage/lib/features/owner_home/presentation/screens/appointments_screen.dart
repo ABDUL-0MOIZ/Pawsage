@@ -8,6 +8,7 @@ import '../../../../core/config/supabse_clint.dart';
 import '../../../../core/services/appointment_notification_service.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../appointment_management/presentation/providers/appointment_providers.dart';
+import '../../../appointment_management/presentation/screens/appointment_management_screen.dart';
 
 final ownerAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final user = await ref.watch(currentUserProvider.future);
@@ -80,6 +81,7 @@ final ownerAppointmentsRealtimeProvider = Provider.autoDispose<void>((ref) {
             }
             lastKnownStatuses[requestId] = newStatus;
           }
+          ref.invalidate(managedAppointmentsProvider(false));
           ref.invalidate(ownerAppointmentsProvider);
         },
       )
@@ -97,13 +99,30 @@ class AppointmentsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(ownerAppointmentsRealtimeProvider);
     final state = ref.watch(ownerAppointmentsProvider);
+    void refresh() {
+      ref.invalidate(managedAppointmentsProvider(false));
+      ref.invalidate(ownerAppointmentsProvider);
+    }
     return Scaffold(
-      appBar: AppBar(title: const Text('My appointments')),
+      appBar: AppBar(
+        title: const Text('My appointments'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const AppointmentManagementScreen(isVet: false),
+              ));
+              if (context.mounted) refresh();
+            },
+            child: const Text('Manage'),
+          ),
+        ],
+      ),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Could not load appointments.'),
-          TextButton(onPressed: () => ref.invalidate(ownerAppointmentsProvider), child: const Text('Retry')),
+          TextButton(onPressed: refresh, child: const Text('Retry')),
         ])),
         data: (rows) {
           if (rows.isEmpty) return const Center(child: Text('No appointment requests yet.'));
@@ -118,15 +137,15 @@ class AppointmentsScreen extends ConsumerWidget {
           }).toList();
           return RefreshIndicator(
             onRefresh: () async {
-              ref.invalidate(ownerAppointmentsProvider);
+              refresh();
               await ref.read(ownerAppointmentsProvider.future);
             },
             child: ListView(padding: const EdgeInsets.all(16), children: [
-              _AppointmentGroup(title: 'Upcoming', rows: upcoming, onChanged: () => ref.invalidate(ownerAppointmentsProvider)),
+              _AppointmentGroup(title: 'Upcoming', rows: upcoming, onChanged: refresh),
               const SizedBox(height: 16),
-              _AppointmentGroup(title: 'All requests', rows: rows, onChanged: () => ref.invalidate(ownerAppointmentsProvider)),
+              _AppointmentGroup(title: 'All requests', rows: rows, onChanged: refresh),
               const SizedBox(height: 16),
-              _AppointmentGroup(title: 'History', rows: history, onChanged: () => ref.invalidate(ownerAppointmentsProvider)),
+              _AppointmentGroup(title: 'History', rows: history, onChanged: refresh),
             ]),
           );
         },

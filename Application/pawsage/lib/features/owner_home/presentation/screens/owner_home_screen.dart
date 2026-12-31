@@ -19,6 +19,7 @@ import '../../../../core/constants/accents.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_shell.dart';
 import 'vet_search_tab.dart';
+import 'appointments_screen.dart';
 import '../../../../core/widgets/quick_action_grid.dart';
 import '../../../../core/widgets/round_icon_button.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -55,6 +56,7 @@ class OwnerHomeScreen extends ConsumerWidget {
         body: Center(child: Text('Please login to continue.')),
       );
     }
+    ref.watch(ownerAppointmentsRealtimeProvider);
     return OwnerWorkspace(
       key: ValueKey(id),
       ownerName: currentUser.value!.fullName,
