@@ -19,9 +19,9 @@ final ownerAppointmentsProvider = FutureProvider.autoDispose<List<Map<String, dy
   final petIds = requests.map((r) => r.petId).toSet().toList();
   final vetIds = requests.map((r) => r.vetId).toSet().toList();
   final pets = await db.from('pets').select('id, name').inFilter('id', petIds);
-  final vets = await db.from('vet_directory').select('vet_id, display_name, clinic_name').inFilter('vet_id', vetIds);
+  final vets = await db.from('vet_directory').select('vet_id, display_name').inFilter('vet_id', vetIds);
   final petNames = {for (final p in pets) p['id'] as String: p['name'] as String};
-  final vetNames = {for (final v in vets) v['vet_id'] as String: (v['display_name'] ?? v['clinic_name'] ?? 'Veterinarian') as String};
+  final vetNames = {for (final v in vets) v['vet_id'] as String: (v['display_name'] ?? 'Veterinarian') as String};
   return requests.map((r) => {
     'id': r.id,
     'pet_id': r.petId,
