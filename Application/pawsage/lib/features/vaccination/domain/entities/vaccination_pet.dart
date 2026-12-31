@@ -24,41 +24,17 @@ class VaccinationPet {
       if (species.isNotEmpty)
         '${species[0].toUpperCase()}${species.substring(1)}',
       if (breed != null && breed.isNotEmpty) breed,
-      if (dateOfBirth != null) _formatAge(dateOfBirth)
-      else if (age is num) '${age.toString().replaceFirst(RegExp(r'\.0
+      if (dateOfBirth != null)
+        _formatAge(dateOfBirth)
+      else if (age is num)
+        '${age == age.toInt() ? age.toInt() : age} ${age == 1 ? 'year' : 'years'}',
     ].join(' · ');
 
     return VaccinationPet(
       id: map['id'] as String,
       name: map['name'] as String? ?? 'Unnamed pet',
       description: details,
-      imageUrl: map['image_url'] as String?,
-    );
-  }
-
-  static String _formatAge(DateTime dateOfBirth) {
-    final today = DateTime.now();
-    var years = today.year - dateOfBirth.year;
-    var months = today.month - dateOfBirth.month;
-    if (today.day < dateOfBirth.day) months--;
-    if (months < 0) {
-      years--;
-      months += 12;
-    }
-
-    if (years > 0) return '$years ${years == 1 ? 'year' : 'years'}';
-    if (months > 0) return '$months ${months == 1 ? 'month' : 'months'}';
-    return 'Under 1 month';
-  }
-}
-), '')} ${age == 1 ? 'year' : 'years'}',
-    ].join(' · ');
-
-    return VaccinationPet(
-      id: map['id'] as String,
-      name: map['name'] as String? ?? 'Unnamed pet',
-      description: details,
-      imageUrl: map['image_url'] as String?,
+      imageUrl: (map['image_url'] ?? map['photo']) as String?,
     );
   }
 
