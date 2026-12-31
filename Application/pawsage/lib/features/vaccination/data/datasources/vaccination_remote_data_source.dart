@@ -19,7 +19,7 @@ class VaccinationRemoteDataSource {
 
     final rows = await _client
         .from(DbTables.pets)
-        .select('id, name, species, breed, date_of_birth, image_url')
+        .select('id, name, species, breed, age, photo')
         .eq('owner_id', user.id)
         .order('created_at', ascending: false);
 
