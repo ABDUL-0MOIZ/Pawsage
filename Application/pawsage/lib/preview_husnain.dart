@@ -6,7 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/owner_home/data/pet_store.dart';
-import 'features/owner_home/presentation/screens/pet_management_screen.dart';
+import 'features/owner_home/presentation/screens/owner_home_screen.dart';
 
 class PreviewStore implements PetStore {
   final rows = <String, Json>{};

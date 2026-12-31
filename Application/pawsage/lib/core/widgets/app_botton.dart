@@ -19,7 +19,10 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52, minWidth: double.infinity),
+      constraints: const BoxConstraints(
+        minHeight: 52,
+        minWidth: double.infinity,
+      ),
       child: ElevatedButton(
         // Loading mein null: double tap nahi ho sakta
         onPressed: isLoading ? null : onPressed,
@@ -29,24 +32,24 @@ class AppButton extends StatelessWidget {
         ),
         child: isLoading
             ? const SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: Colors.white,
-            semanticsLabel: 'Loading',
-          ),
-        )
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                  semanticsLabel: 'Loading',
+                ),
+              )
             : Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: Text(label, textAlign: TextAlign.center)),
-            if (icon != null) ...[
-              const SizedBox(width: 8),
-              Icon(icon, size: 18),
-            ],
-          ],
-        ),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: Text(label, textAlign: TextAlign.center)),
+                  if (icon != null) ...[
+                    const SizedBox(width: 8),
+                    Icon(icon, size: 18),
+                  ],
+                ],
+              ),
       ),
     );
   }

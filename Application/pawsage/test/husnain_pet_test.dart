@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pawsage/core/theme/app_theme.dart';
-import 'package:pawsage/features/owner_home/presentation/screens/pet_management_screen.dart';
+import 'package:pawsage/features/owner_home/presentation/screens/owner_home_screen.dart';
 import 'package:pawsage/preview_husnain.dart' show Preview, PreviewStore;
 
 Future<void> tap(WidgetTester t, String label) async {

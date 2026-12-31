@@ -45,10 +45,12 @@ class VetDocumentOcrService {
         final page = await document.getPage(pageNumber);
 
         try {
+          final longest = page.width > page.height ? page.width : page.height;
+          final scale = longest > 1024 ? 2048.0 / longest : 2.0;
           final renderedPage = await page.render(
-            width: (page.width * 2).round(),
-            height: (page.height * 2).round(),
-            format: PdfPageImageFormat.PNG,
+            width: page.width * scale,
+            height: page.height * scale,
+            format: PdfPageImageFormat.png,
           );
 
           if (renderedPage == null) continue;

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-
 import '../constants/app_colors.dart';
-
 /// Label upar, field neeche. isPassword = true ho to eye icon khud aa jata hai.
 /// labelTrailing: label ke saamne wala chhota text ('Required', 'Passwords match').
 /// suffix: password na ho to field ke andar aakhir mein icon (jaise clear).
@@ -40,14 +38,11 @@ class AppTextField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final bool enabled;
   final int maxLines;
-
   @override
   State<AppTextField> createState() => _AppTextFieldState();
 }
-
 class _AppTextFieldState extends State<AppTextField> {
   bool _obscure = true;
-
   @override
   Widget build(BuildContext context) {
     return Column(
