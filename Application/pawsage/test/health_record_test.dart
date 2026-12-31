@@ -11,6 +11,21 @@ HealthRecord entry(String id, String day, String saved, {bool vaccine = false}) 
 }
 
 void main() {
+  test('S1-27: reopening tied entries preserves order and source', () {
+    HealthRecord row(String id, String source) => HealthRecord.fromMap({
+      'id': id, 'pet_id': 'pet-a', 'record_type': 'visit',
+      'record_date': '2026-12-20', 'created_at': '2026-12-21T10:00:00Z',
+      'title': 'Checkup', 'source': source,
+    });
+    for (final rows in [
+      [row('b', 'owner'), row('a', 'vet')],
+      [row('a', 'vet'), row('b', 'owner')],
+    ]) {
+      final result = sortHealthRecords(rows);
+      expect(result.map((r) => r.id), ['a', 'b']);
+      expect(result.map((r) => r.source), [RecordSource.vet, RecordSource.owner]);
+    }
+  });
   test('Timeline orders date first and latest saved record second', () {
     final visit = entry('visit', '2026-12-21', '2026-12-21T10:00:00Z');
     final dose = entry('dose', '2026-12-21', '2026-12-21T12:00:00Z', vaccine: true);
@@ -31,4 +46,3 @@ void main() {
     expect(r.source, RecordSource.owner);
   });
 }
-

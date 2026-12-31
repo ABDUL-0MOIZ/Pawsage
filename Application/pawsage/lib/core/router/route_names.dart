@@ -10,6 +10,7 @@ class RouteNames {
   static const ownerHome = '/owner';
   static const recordVaccination = '/owner/vaccination/record';
   static const vaccinationSchedule = '/owner/vaccination/schedule';
+
   static const petTimelinePattern = '/owner/pets/:petId/health';
   static const addRecordPattern = '/owner/pets/:petId/health/add';
   static const recordDetailPattern = '/owner/pets/:petId/health/records/:recordId';

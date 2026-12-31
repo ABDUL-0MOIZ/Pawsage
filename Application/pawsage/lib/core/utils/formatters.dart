@@ -42,3 +42,4 @@ String withoutDrTitle(String name) =>
     name.replaceFirst(RegExp(r'^\s*dr\.?\s+', caseSensitive: false), '');
 
 String vetDisplayName(String name) => 'Dr. ${withoutDrTitle(name)}';
+

@@ -55,3 +55,4 @@ class ComingSoonTab extends StatelessWidget {
     );
   }
 }
+
