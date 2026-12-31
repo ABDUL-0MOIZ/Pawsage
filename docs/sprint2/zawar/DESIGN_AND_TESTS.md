@@ -11,10 +11,10 @@ AppointmentRepository --> SupabaseClient
 SupabaseClient --> consultation_requests
 SupabaseClient --> vet_availability_slots
 class AppointmentRepository {
- +requests(userId, vet)
- +slots(vetId, all)
- +setSlot(start, add)
- +change(id, status, start)
+ +getRequests(userId, isVet)
+ +getSlots(vetId, includeBooked)
+ +setAvailability(startsAt, add)
+ +updateRequest(requestId, status, appointmentAt)
 }
 ```
 ## Sequence diagram
@@ -25,11 +25,11 @@ participant UI as Flutter screen
 participant Repo as Repository
 participant DB as Supabase
 Vet->>UI: Accept request
-UI->>Repo: slots(vetId)
+UI->>Repo: getSlots(vetId)
 Repo->>DB: appointment_open_slots
 DB-->>UI: Available times
 Vet->>UI: Select time
-UI->>Repo: change(id, accepted, time)
+UI->>Repo: updateRequest(id, accepted, time)
 Repo->>DB: appointment_change
 DB->>DB: Check caller, transition, slot and uniqueness
 DB-->>Repo: Success or error

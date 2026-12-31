@@ -44,6 +44,9 @@ class HealthRecord {
     required this.title,
     required this.details,
     required this.source,
+    required this.createdAt,
+    this.isVaccination = false,
+    this.entryMethod,
   });
 
   final String id;
@@ -53,6 +56,9 @@ class HealthRecord {
   final String title;
   final String details;
   final RecordSource source;
+  final DateTime createdAt;
+  final bool isVaccination;
+  final String? entryMethod;
 
   factory HealthRecord.fromMap(Map<String, dynamic> map) => HealthRecord(
         id: map['id'] as String,
@@ -63,5 +69,17 @@ class HealthRecord {
         title: map['title'] as String,
         details: (map['details'] as String?) ?? '',
         source: RecordSource.fromString(map['source'] as String?),
+        createdAt: DateTime.parse(map['created_at'] as String),
       );
 }
+
+List<HealthRecord> sortHealthRecords(Iterable<HealthRecord> records) {
+  return records.toList()..sort((a, b) {
+    final dateOrder = b.date.compareTo(a.date);
+    if (dateOrder != 0) return dateOrder;
+    final createdOrder = b.createdAt.compareTo(a.createdAt);
+    if (createdOrder != 0) return createdOrder;
+    return a.id.compareTo(b.id);
+  });
+}
+

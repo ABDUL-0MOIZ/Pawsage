@@ -1,29 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_format.dart';
-import '../../../../core/widgets/async_value_view.dart';
 import '../../domain/health_record.dart';
-import '../providers/health_record_providers.dart';
 
-/// S1-19: one timeline entry with its date, source and full details.
-class RecordDetailScreen extends ConsumerWidget {
-  const RecordDetailScreen({super.key, required this.recordId});
+/// Details of the authorized record selected from the pet timeline.
+class RecordDetailScreen extends StatelessWidget {
+  const RecordDetailScreen({super.key, required this.record});
 
-  final String recordId;
+  final HealthRecord record;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Record details')),
-      body: AsyncValueView<HealthRecord>(
-        value: ref.watch(recordProvider(recordId)),
-        onRetry: () => ref.invalidate(recordProvider(recordId)),
-        data: (record) => _Details(record: record),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Record details')),
+    body: _Details(record: record),
+  );
 }
 
 class _Details extends StatelessWidget {
@@ -53,7 +44,7 @@ class _Details extends StatelessWidget {
                     child: Icon(record.type.icon, color: AppColors.primary),
                   ),
                   const SizedBox(width: 12),
-                  Text(record.type.label, style: theme.textTheme.bodyMedium),
+                  Text(record.isVaccination ? 'Vaccination' : record.type.label, style: theme.textTheme.bodyMedium),
                 ],
               ),
               const SizedBox(height: 16),
@@ -69,6 +60,10 @@ class _Details extends StatelessWidget {
               _InfoRow(label: 'Date', value: formatDate(record.date)),
               const SizedBox(height: 12),
               _InfoRow(label: 'Source', value: record.source.label),
+              if (record.entryMethod != null) ...[
+                const SizedBox(height: 12),
+                _InfoRow(label: 'Entry', value: record.entryMethod!),
+              ],
               const Divider(height: 32),
               Text('Details', style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
@@ -110,3 +105,4 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
+

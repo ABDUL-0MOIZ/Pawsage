@@ -2,12 +2,12 @@
 -- Checks that a second owner (and admin, vet, logged-out user) cannot open
 -- another owner's pet, health records or photos.
 --
--- HOW TO RUN: paste this whole file in the Supabase SQL Editor and press Run.
+-- Run only on a disposable/test Supabase project after numbered migrations 001-006.
 -- You will see a table. Every row must say PASS.
 -- Nothing is saved: the fake users and data are rolled back automatically.
--- Run it AFTER the three migrations (auth, pets_and_photos, health_records).
+-- Fixtures follow Husnain's canonical pets table (age, weight, breed and photo).
 
-drop schema if exists pawsage_test cascade;
+begin;
 create schema pawsage_test;
 grant usage on schema pawsage_test to anon, authenticated;
 
@@ -68,7 +68,6 @@ declare
   z uuid := gen_random_uuid();     -- admin
   pet uuid := gen_random_uuid();   -- A's pet
   rec uuid := gen_random_uuid();   -- A's record
-  petb uuid := gen_random_uuid();  -- B's own pet
   photo text;
   r record;
   got text;
@@ -82,13 +81,13 @@ begin
     insert into auth.users (id, email, raw_user_meta_data) values
       (a, 'test-a-' || a::text || '@pawsage.test', '{"full_name":"Test Owner A","phone":"1"}'),
       (b, 'test-b-' || b::text || '@pawsage.test', '{"full_name":"Test Owner B","phone":"2"}'),
-      (v, 'test-v-' || v::text || '@pawsage.test', '{"full_name":"Test Vet","phone":"3","requested_role":"vet"}'),
+      (v, 'test-v-' || v::text || '@pawsage.test', '{"full_name":"Test Vet","phone":"3","role":"vet"}'),
       (z, 'test-z-' || z::text || '@pawsage.test', '{"full_name":"Test Admin","phone":"4"}');
     update public.profiles set role = 'admin' where id = z;
 
-    photo := a::text || '/' || pet::text || '/photo.jpg';
-    insert into public.pets (id, owner_id, name, species, photo_path)
-      values (pet, a, 'Test Pet', 'dog', photo);
+    photo := a::text || '/photo.jpg';
+    insert into public.pets (id, owner_id, name, species, breed, age, weight, photo)
+      values (pet, a, 'Test Pet', 'Dog', 'Mix', 2, 10, photo);
     insert into public.health_records (id, pet_id, record_type, record_date, title, details, source, created_by)
       values (rec, pet, 'visit', date '2026-12-01', 'Private visit', 'Private details', 'owner', a);
     insert into storage.objects (bucket_id, name) values ('pet-photos', photo);
@@ -134,17 +133,17 @@ begin
              values (%L, 'visit', date '2026-12-02', 'B writes on A pet', 'owner', %L)$q$, pet, b)))
       || pawsage_test.mk('B cannot change A''s pet', '0',
            pawsage_test.changed(format('update public.pets set name = ''Hacked'' where id = %L', pet)))
-      || pawsage_test.mk('B cannot delete A''s pet', '0',
+      || pawsage_test.mk('B cannot delete A''s pet', '42501',
            pawsage_test.changed(format('delete from public.pets where id = %L', pet)))
       || pawsage_test.mk('B cannot upload a photo into A''s pet folder', '42501',
            pawsage_test.try(format('insert into storage.objects (bucket_id, name) values (''pet-photos'', %L)',
              a::text || '/' || pet::text || '/b-upload.jpg')))
       || pawsage_test.mk('B cannot add a pet in A''s name', '42501',
-           pawsage_test.try(format($q$insert into public.pets (owner_id, name, species) values (%L, 'Fake', 'cat')$q$, a)))
+           pawsage_test.try(format($q$insert into public.pets (owner_id, name, species, breed, age, weight) values (%L, 'Fake', 'Cat', 'Mix', 2, 4)$q$, a)))
       || pawsage_test.mk('B can add their own pet', 'ok',
-           pawsage_test.try(format($q$insert into public.pets (id, owner_id, name, species) values (%L, %L, 'B Pet', 'cat')$q$, petb, b)))
+           pawsage_test.try(format($q$insert into public.pets (owner_id, name, species, breed, age, weight) values (%L, 'B Pet', 'Cat', 'Mix', 1, 4)$q$, b)))
       || pawsage_test.mk('B cannot point their pet at A''s photo', '23514',
-           pawsage_test.try(format('update public.pets set photo_path = %L where id = %L', photo, petb)));
+           pawsage_test.try(format('update public.pets set photo = %L where owner_id = %L and name = ''B Pet''', photo, b)));
 
     ---------------------------------------------------------------
     -- Admin and vet: no access to private pet data either
@@ -186,5 +185,4 @@ end $$;
 
 select * from pawsage_test.run();
 
--- Optional cleanup after you have read the result:
--- drop schema pawsage_test cascade;
+rollback;

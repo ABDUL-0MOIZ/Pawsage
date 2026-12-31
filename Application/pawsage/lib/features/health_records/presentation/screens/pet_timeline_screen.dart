@@ -1,68 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/router/route_names.dart';
 import '../../../../core/utils/date_format.dart';
 import '../../../../core/widgets/async_value_view.dart';
-import '../../../pets/domain/pet.dart';
-import '../../../pets/presentation/providers/pet_providers.dart';
 import '../../domain/health_record.dart';
 import '../providers/health_record_providers.dart';
+import 'add_record_screen.dart';
+import 'record_detail_screen.dart';
 
-/// S1-18: the health timeline of one pet, newest date first.
+/// Zawar's timeline, connected to the owner's selected pet and vaccinations.
 class PetTimelineScreen extends ConsumerWidget {
-  const PetTimelineScreen({super.key, required this.petId});
+  const PetTimelineScreen({super.key, required this.petId, required this.petName});
 
-  final String petId;
+  final String petId, petName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final petAsync = ref.watch(petProvider(petId));
-
+    final state = ref.watch(timelineProvider(petId));
     return Scaffold(
-      appBar: AppBar(title: Text(petAsync.value?.name ?? 'Health history')),
-      // The button shows only after we know this is really the owner's pet.
-      floatingActionButton: petAsync.hasValue
+      appBar: AppBar(title: Text('Health history · $petName')),
+      floatingActionButton: state.hasValue && !state.hasError
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
-              onPressed: () => context.push(RouteNames.addRecord(petId)),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => AddRecordScreen(petId: petId, petName: petName),
+              )),
               icon: const Icon(Icons.add),
               label: const Text('Add record'),
             )
           : null,
-      body: AsyncValueView<Pet>(
-        value: petAsync,
-        onRetry: () => ref.invalidate(petProvider(petId)),
-        data: (_) => _Timeline(petId: petId),
+      body: AsyncValueView<List<HealthRecord>>(
+        value: state,
+        onRetry: () => ref.invalidate(timelineProvider(petId)),
+        data: (records) => RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(timelineProvider(petId));
+            await ref.read(timelineProvider(petId).future);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            children: [
+              if (records.isEmpty)
+                const _EmptyTimeline()
+              else
+                for (final record in records)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _RecordTile(petId: petId, record: record),
+                  ),
+            ],
+          ),
+        ),
       ),
-    );
-  }
-}
-
-class _Timeline extends ConsumerWidget {
-  const _Timeline({required this.petId});
-
-  final String petId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AsyncValueView<List<HealthRecord>>(
-      value: ref.watch(timelineProvider(petId)),
-      onRetry: () => ref.invalidate(timelineProvider(petId)),
-      data: (records) {
-        if (records.isEmpty) return const _EmptyTimeline();
-        return ListView.separated(
-          // Extra space at the bottom so the button does not cover the last entry.
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          itemCount: records.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, i) =>
-              _RecordTile(petId: petId, record: records[i]),
-        );
-      },
     );
   }
 }
@@ -82,7 +73,9 @@ class _RecordTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => context.push(RouteNames.recordDetail(petId, record.id)),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => RecordDetailScreen(record: record),
+        )),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -104,7 +97,7 @@ class _RecordTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${formatDate(record.date)} · ${record.type.label}',
+                      '${formatDate(record.date)} · ${record.isVaccination ? 'Vaccination' : record.type.label}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ],
@@ -168,3 +161,4 @@ class _EmptyTimeline extends StatelessWidget {
     );
   }
 }
+

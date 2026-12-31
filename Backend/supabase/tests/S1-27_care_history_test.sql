@@ -2,13 +2,13 @@
 -- Checks the order and the source of every entry, the detail of one entry,
 -- and that the same order comes back when the app is reopened.
 --
--- HOW TO RUN: paste this whole file in the Supabase SQL Editor and press Run.
+-- Run only on a disposable/test Supabase project after numbered migrations 001-006.
 -- You will see a table. Every row must say PASS.
 -- Nothing is saved: the fake user and data are rolled back automatically.
--- Run it AFTER the three migrations (auth, pets_and_photos, health_records).
--- After this, do the in-app steps in S1-27_manual_test_checklist.md.
+-- Fixtures follow Husnain's canonical pets table (age, weight and breed).
+-- After this, verify health history in the integrated app.
 
-drop schema if exists pawsage_test cascade;
+begin;
 create schema pawsage_test;
 grant usage on schema pawsage_test to anon, authenticated;
 
@@ -57,7 +57,7 @@ begin
     insert into auth.users (id, email, raw_user_meta_data) values
       (a, 'test-a-' || a::text || '@pawsage.test', '{"full_name":"Test Owner","phone":"1"}'),
       (b, 'test-b-' || b::text || '@pawsage.test', '{"full_name":"Second Owner","phone":"2"}');
-    insert into public.pets (id, owner_id, name, species) values (pet, a, 'History Pet', 'dog');
+    insert into public.pets (id, owner_id, name, species, breed, age, weight) values (pet, a, 'History Pet', 'Dog', 'Mix', 2, 10);
 
     timeline_sql := format($q$
       select string_agg(title, ' > ')
@@ -136,5 +136,4 @@ end $$;
 
 select * from pawsage_test.run();
 
--- Optional cleanup after you have read the result:
--- drop schema pawsage_test cascade;
+rollback;

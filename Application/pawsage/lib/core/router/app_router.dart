@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,13 +13,13 @@ import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/vet_verification_pending_screen.dart';
-import '../../features/health_records/presentation/screens/add_record_screen.dart';
-import '../../features/health_records/presentation/screens/pet_timeline_screen.dart';
-import '../../features/health_records/presentation/screens/record_detail_screen.dart';
 import '../../features/owner_home/presentation/screens/owner_home_screen.dart';
-import '../../features/pets/presentation/screens/add_pet_screen.dart';
+import '../../features/vaccination/presentation/screens/record_vaccination_screen.dart';
+import '../../features/vaccination/presentation/screens/vaccination_schedule_screen.dart';
 import '../../features/vet_home/presentation/screens/vet_home_screen.dart';
 import 'route_names.dart';
+
+final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Role (aur vet ke liye approval status) ke hisab se home screen.
 String homeFor(AppUser user) {
@@ -66,6 +67,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     // Signed out
     if (user == null) return isPublic ? null : RouteNames.signIn;
 
+    // Restricted accounts cannot enter protected areas.
+    if (user.isRestricted) return isPublic ? null : RouteNames.signIn;
+
     // Signed in: login screens ya splash par na rukein
     final home = homeFor(user);
     if (isPublic || loc == RouteNames.splash) return home;
@@ -94,6 +98,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   }
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: RouteNames.splash,
     refreshListenable: refresh,
     redirect: redirect,
@@ -114,23 +119,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const OwnerHomeScreen(),
       ),
       GoRoute(
-        path: RouteNames.addPet,
-        builder: (_, _) => const AddPetScreen(),
+        path: RouteNames.recordVaccination,
+        builder: (_, _) => const RecordVaccinationScreen(),
       ),
       GoRoute(
-        path: RouteNames.petTimelinePattern,
-        builder: (_, state) =>
-            PetTimelineScreen(petId: state.pathParameters['petId']!),
-      ),
-      GoRoute(
-        path: RouteNames.addRecordPattern,
-        builder: (_, state) =>
-            AddRecordScreen(petId: state.pathParameters['petId']!),
-      ),
-      GoRoute(
-        path: RouteNames.recordDetailPattern,
-        builder: (_, state) =>
-            RecordDetailScreen(recordId: state.pathParameters['recordId']!),
+        path: RouteNames.vaccinationSchedule,
+        builder: (_, state) => VaccinationScheduleScreen(
+          petId: state.uri.queryParameters['petId'],
+        ),
       ),
       GoRoute(
         path: RouteNames.vetHome,

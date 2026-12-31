@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/errors/app_exception.dart';
@@ -16,9 +15,10 @@ import '../providers/health_record_providers.dart';
 
 /// S1-17: save a dated visit, treatment or dose for one pet.
 class AddRecordScreen extends ConsumerStatefulWidget {
-  const AddRecordScreen({super.key, required this.petId});
+  const AddRecordScreen({super.key, required this.petId, required this.petName});
 
   final String petId;
+  final String petName;
 
   @override
   ConsumerState<AddRecordScreen> createState() => _AddRecordScreenState();
@@ -57,6 +57,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     setState(() => _error = null);
     if (!_formKey.currentState!.validate()) return;
@@ -70,10 +71,10 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
             title: _title.text,
             details: _details.text,
           );
-      ref.invalidate(timelineProvider(widget.petId));
       if (!mounted) return;
+      ref.invalidate(timelineProvider(widget.petId));
       showAppSnackBar(context, 'Record saved');
-      context.pop();
+      Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -88,7 +89,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add record')),
+      appBar: AppBar(title: Text('Add record · ${widget.petName}')),
       body: LoadingOverlay(
         isLoading: _saving,
         message: 'Saving...',
@@ -190,7 +191,7 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
                     ),
                   ],
                   const SizedBox(height: 24),
-                  AppButton(label: 'Save record', onPressed: _save),
+                  AppButton(label: 'Save record', isLoading: _saving, onPressed: _save),
                 ],
               ),
             ),
@@ -200,3 +201,4 @@ class _AddRecordScreenState extends ConsumerState<AddRecordScreen> {
     );
   }
 }
+

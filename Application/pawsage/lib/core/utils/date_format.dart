@@ -1,4 +1,5 @@
 /// Small date helpers (no extra package needed).
+library;
 
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -14,3 +15,4 @@ String toDbDate(DateTime d) {
   final day = d.day.toString().padLeft(2, '0');
   return '${d.year}-$month-$day';
 }
+

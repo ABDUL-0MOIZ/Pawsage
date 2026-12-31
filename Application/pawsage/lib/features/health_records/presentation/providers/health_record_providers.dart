@@ -28,3 +28,4 @@ final recordProvider = FutureProvider.autoDispose.family<HealthRecord, String>(
   },
   retry: (retryCount, error) => null,
 );
+
