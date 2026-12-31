@@ -1,7 +1,7 @@
 name: Pawsage QA
 on:
   push:
-    branches: [Husnain]
+    branches: [Moeez, Husnain]
     paths:
       - 'Application/pawsage/**'
       - '.github/workflows/pawsage-qa.yml'
