@@ -24,6 +24,10 @@ void main() {
     ));
     await t.pumpAndSettle();
     expect(find.textContaining('Test dose'), findsOneWidget);
+    final manage = find.widgetWithText(TextButton, 'Manage');
+    expect(manage, findsOneWidget);
+    final screenWidth = t.view.physicalSize.width / t.view.devicePixelRatio;
+    expect(t.getRect(manage).right, lessThanOrEqualTo(screenWidth - 32));
     await t.tap(find.text('Bruno').first);
     await t.pumpAndSettle();
     expect(find.textContaining('Test dose'), findsNothing);

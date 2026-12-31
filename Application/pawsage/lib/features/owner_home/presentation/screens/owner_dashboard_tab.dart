@@ -51,10 +51,13 @@ class _Content extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 22),
-        SectionHeader(
-          title: 'My Pets',
-          actionLabel: 'Manage',
-          onAction: () => workspace.switchTab(1),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 16),
+          child: SectionHeader(
+            title: 'My Pets',
+            actionLabel: 'Manage',
+            onAction: () => workspace.switchTab(1),
+          ),
         ),
         const SizedBox(height: 12),
         SizedBox(
