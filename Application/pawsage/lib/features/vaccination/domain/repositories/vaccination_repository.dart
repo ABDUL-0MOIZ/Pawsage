@@ -19,6 +19,12 @@ abstract class VaccinationRepository {
     String? evidenceMimeType,
   });
 
+  Future<bool> hasDuplicateVaccination({
+    required String petId,
+    required String vaccineName,
+    required DateTime doseDate,
+  });
+
   Future<String> createEvidenceSignedUrl(String path);
 
   Future<List<VaccinationRecord>> getOwnerVaccinationRecords();
