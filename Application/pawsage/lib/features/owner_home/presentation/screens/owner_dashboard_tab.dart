@@ -127,6 +127,19 @@ class _Content extends StatelessWidget {
             ),
           ),
         ],
+        const SizedBox(height: 16),
+        SurfaceCard(
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.calendar_month_outlined, color: AppColors.primary),
+            title: const Text('My appointments'),
+            subtitle: const Text('Track requests, cancel or reschedule'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const AppointmentsScreen(),
+            )),
+          ),
+        ),
         const SizedBox(height: 22),
         const SectionHeader(title: 'Quick Actions'),
         const SizedBox(height: 12),

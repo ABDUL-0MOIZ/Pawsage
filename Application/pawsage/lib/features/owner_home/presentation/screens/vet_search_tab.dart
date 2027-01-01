@@ -129,14 +129,16 @@ class _VetSearchState extends ConsumerState<VetSearchTab> {
                     );
                     if (sent == true && context.mounted) {
                       Navigator.pop(context);
-                      if (mounted)
+                      if (mounted) {
                         ScaffoldMessenger.of(this.context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Request sent. Waiting for the vet to confirm.',
-                            ),
-                          ),
+                          const SnackBar(content: Text(
+                            'Request sent. Waiting for the vet to confirm.',
+                          )),
                         );
+                        await Navigator.of(this.context).push(MaterialPageRoute<void>(
+                          builder: (_) => const AppointmentsScreen(),
+                        ));
+                      }
                     }
                   },
                   child: const Text('Request consultation'),

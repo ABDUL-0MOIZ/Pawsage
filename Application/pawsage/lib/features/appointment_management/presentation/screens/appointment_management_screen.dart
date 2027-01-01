@@ -5,9 +5,10 @@ import '../providers/appointment_providers.dart';
 import '../../domain/entities/appointment_request.dart';
 
 class AppointmentManagementScreen extends ConsumerStatefulWidget {
-  const AppointmentManagementScreen({super.key, required this.isVet});
+  const AppointmentManagementScreen({super.key, required this.isVet, this.initialRequestId});
 
   final bool isVet;
+  final String? initialRequestId;
 
   @override
   ConsumerState<AppointmentManagementScreen> createState() =>
@@ -165,7 +166,7 @@ class _AppointmentManagementScreenState
             Text('Status: ${request.status.toUpperCase()}'),
             if (request.appointmentAt != null)
               Text('Appointment: ${_format(request.appointmentAt!)}'),
-            Text('Pet reference: ${request.petId.substring(0, 8)}'),
+            Text('Pet reference: ${request.petId.length > 8 ? request.petId.substring(0, 8) : request.petId}'),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -282,7 +283,10 @@ class _AppointmentManagementScreenState
                     padding: EdgeInsets.all(16),
                     child: Text('No appointment requests yet.'),
                   ),
-                for (final request in rows) _requestCard(request),
+                for (final request in [
+                  ...rows.where((r) => r.id == widget.initialRequestId),
+                  ...rows.where((r) => r.id != widget.initialRequestId),
+                ]) _requestCard(request),
               ],
             ),
           ),

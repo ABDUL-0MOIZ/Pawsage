@@ -5,7 +5,6 @@ import '../../../../core/constants/accents.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/utils/snackbar.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/coming_soon.dart';
 import '../../../../core/widgets/error_view.dart';
@@ -19,6 +18,8 @@ import '../../../vaccination/presentation/screens/vet_patient_vaccinations_scree
 import '../../domain/entities/appointment.dart';
 import '../../domain/entities/vet_dashboard.dart';
 import '../providers/vet_home_providers.dart';
+import '../screens/vet_appointments_tab.dart';
+import '../../../appointment_management/presentation/screens/appointment_management_screen.dart';
 
 class VetDashboardTab extends ConsumerStatefulWidget {
   const VetDashboardTab({super.key});
@@ -28,48 +29,12 @@ class VetDashboardTab extends ConsumerStatefulWidget {
 }
 
 class _VetDashboardTabState extends ConsumerState<VetDashboardTab> {
-  // Jis request par kaam chal raha ho uske buttons band rehte hain
-  final Set<String> _busy = {};
-
-  Future<void> _respond(Appointment a, {required bool accept}) async {
-    if (!accept) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Reject this request?'),
-          content: Text(
-            "${a.ownerName} will be told that ${a.petName}'s appointment was declined.",
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: AppColors.error),
-              child: const Text('Reject'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-    }
-
-    setState(() => _busy.add(a.id));
-    try {
-      await ref.read(vetDashboardProvider.notifier).respond(a, accept: accept);
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          accept ? "${a.petName} added to today's schedule." : 'Request rejected.',
-        );
-      }
-    } catch (e) {
-      if (mounted) showAppSnackBar(context, AppException.from(e).message);
-    } finally {
-      if (mounted) setState(() => _busy.remove(a.id));
-    }
+  Future<void> _openAppointments({String? requestId}) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => requestId == null ? const VetAppointmentsTab()
+          : AppointmentManagementScreen(isVet: true, initialRequestId: requestId),
+    ));
+    if (mounted) ref.invalidate(vetDashboardProvider);
   }
 
   @override
@@ -128,7 +93,7 @@ class _VetDashboardTabState extends ConsumerState<VetDashboardTab> {
           title: 'Appointment Requests',
           badge: d.pending,
           actionLabel: 'View All',
-          onAction: () => showComingSoon(context, 'Appointment requests'),
+          onAction: () => _openAppointments(),
         ),
         const SizedBox(height: 12),
         if (d.requests.isEmpty)
@@ -140,9 +105,9 @@ class _VetDashboardTabState extends ConsumerState<VetDashboardTab> {
           for (final request in d.requests) ...[
             _RequestCard(
               appointment: request,
-              busy: _busy.contains(request.id),
-              onAccept: () => _respond(request, accept: true),
-              onReject: () => _respond(request, accept: false),
+              busy: false,
+              onAccept: () => _openAppointments(requestId: request.id),
+              onReject: () => _openAppointments(requestId: request.id),
             ),
             const SizedBox(height: 12),
           ],
@@ -150,7 +115,7 @@ class _VetDashboardTabState extends ConsumerState<VetDashboardTab> {
         SectionHeader(
           title: "Today's Schedule",
           actionLabel: 'View Calendar',
-          onAction: () => showComingSoon(context, 'Calendar'),
+          onAction: () => _openAppointments(),
         ),
         const SizedBox(height: 12),
         if (d.schedule.isEmpty)
@@ -161,7 +126,7 @@ class _VetDashboardTabState extends ConsumerState<VetDashboardTab> {
         else
           _ScheduleList(
             items: d.schedule,
-            onTap: () => showComingSoon(context, 'Appointment details'),
+            onTap: () => _openAppointments(),
           ),
         const SizedBox(height: 22),
         const SectionHeader(title: 'Quick Actions'),
@@ -180,7 +145,7 @@ class _VetDashboardTabState extends ConsumerState<VetDashboardTab> {
                 label: 'Appointments',
                 icon: Icons.calendar_month_rounded,
                 accent: Accent.blue,
-                onTap: () => showComingSoon(context, 'Appointments'),
+                onTap: () => _openAppointments(),
               ),
               QuickAction(
                 label: 'Medical Records',
@@ -355,7 +320,7 @@ class _StatGrid extends StatelessWidget {
         _StatCard(
           icon: Icons.description_outlined,
           accent: Accent.violet,
-          value: _two(dashboard.prescriptions),
+          value: '—',
           label: 'Prescriptions Issued',
         ),
       ],
@@ -457,7 +422,7 @@ class _RequestCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text('${a.breed} • ${a.ageText}',
+                    Text(a.breed,
                         style: theme.textTheme.bodyMedium),
                     Text('Owner: ${a.ownerName}',
                         style: theme.textTheme.bodyMedium),
@@ -506,7 +471,7 @@ class _RequestCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text('Reject'),
+                  child: const Text('Review & decline'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -531,7 +496,7 @@ class _RequestCard extends StatelessWidget {
                             semanticsLabel: 'Loading',
                           ),
                         )
-                      : const Text('Accept'),
+                      : const Text('Review & accept'),
                 ),
               ),
             ],

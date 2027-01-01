@@ -1,35 +1,46 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../auth/presentation/providers/auth_providers.dart';
-import '../../data/repositories/mock_vet_home_repository.dart';
+import '../../../appointment_management/domain/entities/appointment_request.dart';
+import '../../../appointment_management/presentation/providers/appointment_providers.dart';
 import '../../domain/entities/appointment.dart';
 import '../../domain/entities/vet_dashboard.dart';
-import '../../domain/repositories/vet_home_repository.dart';
 
-// TODO: asli Supabase repository yahan lagani hai
-final vetHomeRepositoryProvider = Provider<VetHomeRepository>(
-  (ref) => MockVetHomeRepository(),
-);
+VetDashboard dashboardFromRequests(List<AppointmentRequest> rows, DateTime now) {
+  Appointment item(AppointmentRequest row) => Appointment(
+    id: row.id,
+    petName: 'Pet ${row.petId}',
+    breed: row.reason,
+    ageText: '',
+    ownerName: 'Pet owner',
+    time: (row.appointmentAt ?? row.createdAt).toLocal(),
+    status: row.status == 'accepted' ? AppointmentStatus.confirmed
+        : AppointmentStatus.pending,
+  );
+  final local = now.toLocal();
+  bool today(DateTime time) {
+    final t = time.toLocal();
+    return t.year == local.year && t.month == local.month && t.day == local.day;
+  }
+  return VetDashboard(
+    requests: rows.where((r) => r.status == 'pending').map(item).toList(),
+    schedule: rows.where((r) => r.status == 'accepted' &&
+        r.appointmentAt != null && today(r.appointmentAt!)).map(item).toList()
+      ..sort((a, b) => a.time.compareTo(b.time)),
+    completed: rows.where((r) => r.status == 'completed').length,
+    prescriptions: 0,
+  );
+}
 
 class VetDashboardNotifier extends AsyncNotifier<VetDashboard> {
   @override
-  Future<VetDashboard> build() {
-    // Doosra vet login kare to purana dashboard na dikhe
-    ref.watch(currentUserProvider.select((user) => user.value?.id));
-    return ref.read(vetHomeRepositoryProvider).fetchDashboard();
-  }
-
-  Future<void> respond(Appointment appointment, {required bool accept}) async {
-    await ref
-        .read(vetHomeRepositoryProvider)
-        .respond(appointment.id, accept: accept);
-    final current = state.value;
-    if (current != null) {
-      state = AsyncData(current.afterResponse(appointment, accept: accept));
-    }
+  Future<VetDashboard> build() async {
+    ref.watch(managedAppointmentsRealtimeProvider(true));
+    final rows = await ref.watch(managedAppointmentsProvider(true).future);
+    return dashboardFromRequests(rows, DateTime.now());
   }
 
   Future<void> reload() async {
+    ref.invalidate(managedAppointmentsProvider(true));
     ref.invalidateSelf();
     await future;
   }
