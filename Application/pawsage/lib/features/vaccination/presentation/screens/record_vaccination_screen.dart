@@ -220,7 +220,22 @@ class _RecordVaccinationScreenState
 
     setState(() => _isSaving = true);
     try {
-      await ref.read(vaccinationRepositoryProvider).saveManualVaccination(
+      final repository = ref.read(vaccinationRepositoryProvider);
+      final isDuplicate = await repository.hasDuplicateVaccination(
+        petId: _selectedPet!.id,
+        vaccineName: _vaccineNameController.text,
+        doseDate: _doseDate!,
+      );
+      if (isDuplicate) {
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        _showMessage(
+          'This pet already has the same vaccine recorded for this dose date.',
+        );
+        return;
+      }
+
+      await repository.saveManualVaccination(
             petId: _selectedPet!.id,
             vaccineName: _vaccineNameController.text,
             doseDate: _doseDate!,
@@ -266,7 +281,15 @@ class _RecordVaccinationScreenState
     } catch (error) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      _showMessage('Could not save vaccination. Please try again.');
+      final errorText = error.toString().toLowerCase();
+      if (errorText.contains('23505') ||
+          errorText.contains('already exists for this pet')) {
+        _showMessage(
+          'This pet already has the same vaccine recorded for this dose date.',
+        );
+      } else {
+        _showMessage('Could not save vaccination. Please try again.');
+      }
       debugPrint('Manual vaccination save failed: $error');
     }
   }
