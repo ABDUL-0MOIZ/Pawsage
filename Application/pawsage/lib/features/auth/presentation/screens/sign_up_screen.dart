@@ -18,6 +18,7 @@ import '../../data/services/vet_document_ocr_service.dart';
 import '../providers/auth_controller.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_scaffold.dart';
+import '../widgets/auth_status_view.dart';
 import '../widgets/role_selector.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
@@ -310,31 +311,57 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 
 
+  // PART 1: sign_up_screen.dart mein `Future<void> _submit()` se le kar
+// `Widget _professionalDetails()` se bilkul pehle tak sab is se replace karein.
+
+  bool _privacy = false;
+  bool _privacyMissing = false;
+  String? _status; // null = form, 'verify' = check email, 'inUse'
+
+  bool _isEmailInUse(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('already registered') ||
+        text.contains('already in use') ||
+        text.contains('already exists') ||
+        text.contains('already_exists');
+  }
+
+  void _handleError(Object error) {
+    if (!mounted) return;
+    setState(() {
+      if (_isEmailInUse(error)) {
+        _error = null;
+        _status = 'inUse';
+      } else {
+        _error = AppException.from(error);
+      }
+    });
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    setState(() => _error = null);
 
-    if (_error != null) {
-      setState(() => _error = null);
-    }
-
-    if (!_formKeys[_step].currentState!.validate()) return;
+    final valid = _formKeys[_step].currentState!.validate();
+    if (_step == 0) setState(() => _privacyMissing = !_privacy);
+    if (!valid || (_step == 0 && !_privacy)) return;
 
     if (_role == UserRole.vet && _step < 2) {
       setState(() => _step++);
       return;
     }
 
-    setState(() {
-      _consentMissing = !_consent;
-      _documentsMissing =
-          _role == UserRole.vet && !_hasRequiredDocuments;
-    });
-
-    if (!_consent || _documentsMissing || _readingDocuments) return;
+    if (_role == UserRole.vet) {
+      setState(() {
+        _consentMissing = !_consent;
+        _documentsMissing = !_hasRequiredDocuments;
+      });
+      if (!_consent || _documentsMissing || _readingDocuments) return;
+    }
 
     final controller = ref.read(authControllerProvider.notifier);
 
-    // OWNER REGISTRATION
+    // OWNER
     if (_role == UserRole.owner) {
       try {
         await controller.signUpOwner(
@@ -343,26 +370,28 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           phone: _phone.text.trim(),
           password: _password.text,
         );
+        if (!mounted) return;
+
+        final state = ref.read(authControllerProvider);
+        if (state.hasError) return _handleError(state.error!);
+
+        ref.invalidate(currentUserProvider);
+        final user = await ref.read(currentUserProvider.future);
+        // Session nahi bani to email verify karni hai
+        if (mounted && user == null) setState(() => _status = 'verify');
       } catch (error) {
-        if (mounted) {
-          setState(() => _error = AppException.from(error));
-        }
+        _handleError(error);
       }
       return;
     }
 
-    // VET REGISTRATION
-    final inProgress =
-    ref.read(vetRegistrationInProgressProvider.notifier);
-
+    // VET
+    final inProgress = ref.read(vetRegistrationInProgressProvider.notifier);
     setState(() => _vetSubmitting = true);
     inProgress.set(true);
 
     try {
-
-      // Existing logged-in vet account reuse
       final existing = ref.read(currentUserProvider).value;
-
       final userId = existing?.id ??
           await controller.createVetAccount(
             fullName: _name.text.trim(),
@@ -371,8 +400,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             password: _password.text,
           );
 
-      // STEP 1: Submit application FIRST
-      // This creates the vet_profiles row.
       await controller.submitVetApplication(
         clinicName: _clinic.text.trim(),
         degree: _degree.text.trim(),
@@ -383,7 +410,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         documentPaths: const [],
       );
 
-      // STEP 2: Upload documents AFTER vet_profiles exists
       for (final document in _documents) {
         await controller.uploadVetDocument(
           userId: userId,
@@ -394,37 +420,20 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         );
       }
 
-
-
       inProgress.set(false);
-
       ref.invalidate(currentUserProvider);
       await ref.read(currentUserProvider.future);
-
       if (!mounted) return;
 
-      showAppSnackBar(
-        context,
-        'Application submitted for admin review.',
-      );
-
+      showAppSnackBar(context, 'Application submitted for admin review.');
       context.go(RouteNames.vetVerification);
-
     } catch (error) {
       inProgress.set(false);
-
-      if (mounted) {
-        setState(() {
-          _error = AppException.from(error);
-        });
-      }
+      _handleError(error);
     } finally {
-      if (mounted) {
-        setState(() => _vetSubmitting = false);
-      }
+      if (mounted) setState(() => _vetSubmitting = false);
     }
   }
-
 
   String _contentType(String extension) => switch (extension) {
     'pdf' => 'application/pdf',
@@ -435,32 +444,37 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   Widget _personalDetails() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Personal details', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 16),
       AppTextField(
-        label: 'Full Name',
+        label: 'Full name',
+        hint: 'Enter full name',
         controller: _name,
         prefixIcon: Icons.person_outline,
+        iconAtEnd: true,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.name],
         validator: Validators.fullName,
       ),
       const SizedBox(height: 16),
       AppTextField(
-        label: 'Email Address',
+        label: 'Email address',
+        hint: 'Enter email address',
         controller: _email,
         prefixIcon: Icons.mail_outline,
+        iconAtEnd: true,
         keyboardType: TextInputType.emailAddress,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.email],
-        validator: Validators.email,
+        validator: (v) => Validators.email(v) == null
+            ? null
+            : 'Enter a complete email address.',
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 28),
       AppTextField(
-        label: 'Phone Number',
-        hint: '03XX XXXXXXX',
+        label: 'Phone number',
+        hint: 'Enter phone number',
         controller: _phone,
         prefixIcon: Icons.phone_outlined,
+        iconAtEnd: true,
         keyboardType: TextInputType.phone,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.telephoneNumber],
@@ -469,13 +483,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       const SizedBox(height: 16),
       AppTextField(
         label: 'Password',
+        hint: 'At least 8 characters',
         controller: _password,
-        prefixIcon: Icons.lock_outline,
         isPassword: true,
         textInputAction: TextInputAction.done,
         autofillHints: const [AutofillHints.newPassword],
-        helperText: 'At least 8 characters, one number and one symbol',
-        validator: Validators.password,
+        validator: (v) => (v ?? '').length < 8
+            ? 'Use a longer password.'
+            : Validators.password(v),
       ),
     ],
   );
@@ -658,8 +673,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     ),
   );
 
+
   @override
   Widget build(BuildContext context) {
+    const green = Color(0xFF145643);
+    const dark = Color(0xFF17251F);
+
     final loading =
         ref.watch(authControllerProvider).isLoading || _vetSubmitting;
     ref.listen(authControllerProvider, (_, next) {
@@ -667,13 +686,37 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         setState(() => _error = AppException.from(next.error!));
       }
     });
+
+    if (_status != null) {
+      final verify = _status == 'verify';
+      void toSignIn() => context.go(RouteNames.signIn);
+      return AuthScaffold(
+        isLoading: loading,
+        child: AuthStatusView(
+          warning: !verify,
+          title: verify ? 'Check your email' : 'Email already in use',
+          message: verify
+              ? 'Use the verification link in your inbox, then return here to sign in.'
+              : 'Try signing in or reset the password for your existing account.',
+          buttonLabel: verify ? 'Back to sign in' : 'Sign in',
+          onPressed: toSignIn,
+          onBack: () => setState(() => _status = null),
+          secondaryLabel: verify ? 'Use another email' : null,
+          onSecondary: () => setState(() {
+            _email.clear();
+            _status = null;
+          }),
+        ),
+      );
+    }
+
     final vet = _role == UserRole.vet;
+    final lastStep = !vet || _step == 2;
     final screen = !vet || _step == 0
         ? _personalDetails()
         : _step == 1
         ? _professionalDetails()
         : _documentsAndConsent();
-    final currentFormKey = vet ? _formKeys[_step] : _formKeys[0];
 
     return AuthScaffold(
       isLoading: loading,
@@ -681,29 +724,45 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           ? 'Submitting your application...'
           : 'Creating your account...',
       child: Form(
-        key: currentFormKey,
+        key: vet ? _formKeys[_step] : _formKeys[0],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AuthLogo(),
-            const SizedBox(height: 16),
+            // Back button (vet steps mein pichle step par jata hai)
+            if (!widget.vetApplicationOnly || _step > _firstStep)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  tooltip: 'Back',
+                  icon: const Icon(Icons.arrow_back, size: 18, color: green),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: Color(0xFFECEFEB)),
+                  ),
+                  onPressed: loading
+                      ? null
+                      : () {
+                    if (vet && _step > _firstStep) {
+                      setState(() => _step--);
+                    } else {
+                      context.go(RouteNames.signIn);
+                    }
+                  },
+                ),
+              ),
+            const SizedBox(height: 18),
             Text(
               widget.vetApplicationOnly
-                  ? 'Veterinarian Application'
-                  : 'Create Account',
-              style: Theme.of(context).textTheme.headlineMedium,
+                  ? 'Veterinarian application'
+                  : 'Create an account',
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                color: dark,
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              widget.vetApplicationOnly
-                  ? 'Finish your veterinarian application.'
-                  : 'Choose your account type and enter your details.',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            const SizedBox(height: 26),
             if (!widget.vetApplicationOnly) ...[
-              const SizedBox(height: 20),
-              Text('I am a', style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 8),
               RoleSelector(
                 selected: _role,
                 onChanged: loading
@@ -713,108 +772,115 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   _step = 0;
                 }),
               ),
+              const SizedBox(height: 22),
             ],
             if (vet) ...[
-              const SizedBox(height: 16),
-              LinearProgressIndicator(value: (_step + 1) / 3),
-              const SizedBox(height: 8),
-              Text(
-                'Step ${_step + 1} of 3',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              LinearProgressIndicator(value: (_step + 1) / 3, color: green),
+              const SizedBox(height: 6),
+              Text('Step ${_step + 1} of 3',
+                  style: const TextStyle(fontSize: 11)),
+              const SizedBox(height: 14),
             ],
-            const SizedBox(height: 16),
             screen,
-            if (!vet || _step == 2) ...[
-              if (!vet) ...[
-                const SizedBox(height: 8),
-                CheckboxListTile(
-                  value: _consent,
-                  onChanged: (value) => setState(() {
-                    _consent = value ?? false;
-                    _consentMissing = false;
-                  }),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'I consent to Pawsage securely storing my account details.',
-                  ),
-                ),
-                if (_consentMissing)
-                  const Text(
-                    'Please accept to continue.',
-                    style: TextStyle(color: AppColors.error, fontSize: 12.5),
-                  ),
-              ],
-              const SizedBox(height: 12),
-              _errorBanner(),
-              AppButton(
-                label: vet ? 'Submit for review' : 'Create owner account',
-                icon: Icons.arrow_forward,
-                onPressed: _readingDocuments ? null : _submit,
-              ),
-              if (vet && _step > _firstStep) ...[
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: loading ? null : () => setState(() => _step--),
-                  icon: const Icon(Icons.arrow_back),
-                  label: const Text('Back'),
-                ),
-              ],
-            ] else ...[
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  if (_step > _firstStep)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: loading
-                            ? null
-                            : () => setState(() => _step--),
-                        icon: const Icon(Icons.arrow_back),
-                        label: const Text('Back'),
-                      ),
-                    ),
-                  if (_step > _firstStep) const SizedBox(width: 12),
-                  Expanded(
-                    child: AppButton(
-                      label: 'Next',
-                      icon: Icons.arrow_forward,
-                      onPressed: loading ? null : _submit,
+            const SizedBox(height: 8),
+
+            // Privacy checkbox: owner aur vet step 1
+            if (_step == 0) ...[
+              InkWell(
+                onTap: loading
+                    ? null
+                    : () => setState(() {
+                  _privacy = !_privacy;
+                  _privacyMissing = false;
+                }),
+                child: Semantics(
+                  checked: _privacy,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _privacy
+                              ? Icons.check_circle_outline
+                              : Icons.radio_button_unchecked,
+                          size: 18,
+                          color: green,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'I accept the privacy notice',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: green,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ],
-            if (!widget.vetApplicationOnly) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text('Already have an account?'),
-                  TextButton(
-                    onPressed: loading
-                        ? null
-                        : () => context.go(RouteNames.signIn),
-                    child: const Text('Sign In'),
-                  ),
-                ],
-              ),
-            ] else ...[
-              const SizedBox(height: 12),
-              Center(
-                child: TextButton(
-                  onPressed: loading
-                      ? null
-                      : () => ref.read(authRepositoryProvider).signOut(),
-                  child: const Text('Sign out'),
                 ),
               ),
+              if (_privacyMissing)
+                const Text(
+                  'Please accept to continue.',
+                  style: TextStyle(color: AppColors.error, fontSize: 12),
+                ),
             ],
+
+            _errorBanner(),
+            const SizedBox(height: 4),
+            FilledButton(
+              onPressed: loading || _readingDocuments ? null : _submit,
+              style: FilledButton.styleFrom(
+                backgroundColor: green,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                !vet
+                    ? 'Create owner account'
+                    : lastStep
+                    ? 'Submit for review'
+                    : _step == 0
+                    ? 'Next • Practice details'
+                    : 'Next',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: loading
+                  ? null
+                  : () {
+                if (widget.vetApplicationOnly) {
+                  ref.read(authRepositoryProvider).signOut();
+                } else {
+                  context.go(RouteNames.signIn);
+                }
+              },
+              style: TextButton.styleFrom(foregroundColor: green),
+              child: Text(
+                widget.vetApplicationOnly
+                    ? 'Sign out'
+                    : 'Already registered? Sign in',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+
 }

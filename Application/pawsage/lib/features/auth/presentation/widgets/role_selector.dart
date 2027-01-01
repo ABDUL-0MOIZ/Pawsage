@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../domain/entities/user_role.dart';
 
 class RoleSelector extends StatelessWidget {
@@ -15,28 +14,26 @@ class RoleSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.inputFill,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          _RoleTab(
-            label: 'Pet Owner',
-            icon: Icons.pets,
+    return Row(
+      children: [
+        Expanded(
+          child: _RoleTab(
+            label: 'Pet owner',
+            icon: Icons.pets_outlined,
             active: selected == UserRole.owner,
             onTap: () => onChanged(UserRole.owner),
           ),
-          _RoleTab(
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _RoleTab(
             label: 'Veterinarian',
             icon: Icons.medical_services_outlined,
             active: selected == UserRole.vet,
             onTap: () => onChanged(UserRole.vet),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -54,41 +51,49 @@ class _RoleTab extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
 
+  static const green = Color(0xFF145643);
+
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : AppColors.textSecondary;
+    final foreground = active ? Colors.white : green;
 
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: active,
-        label: label,
-        child: ExcludeSemantics(
-          child: GestureDetector(
-            onTap: onTap,
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              decoration: BoxDecoration(
-                color: active ? Colors.white : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: Material(
+        color: active ? green : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: active ? green : const Color(0xFFE9EDE8),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 18, color: color),
-                  const SizedBox(width: 6),
-                  Text(
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 17, color: foreground),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
                     label,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: color,
+                      color: foreground,
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      fontSize: 13.5,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

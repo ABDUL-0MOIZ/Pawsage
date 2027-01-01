@@ -28,13 +28,10 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
-  google_mlkit_text_recognition: ^0.15.1
-
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
+  google_mlkit_text_recognition: ^0.15.1
   cupertino_icons: ^1.0.8
   supabase_flutter: ^2.18.5
   flutter_riverpod: ^3.5.0
@@ -44,7 +41,6 @@ dependencies:
   cached_network_image: ^4.1.1
   skeletonizer: ^3.0.0
   flutter_secure_storage: 10.3.4
-
   pdfx: ^2.11.1
   flutter_local_notifications: ^19.5.0
   timezone: ^0.10.1
@@ -55,14 +51,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  # The "flutter_lints" package below contains a set of recommended lints to
-  # encourage good coding practices. The lint set provided by the package is
-  # activated in the `analysis_options.yaml` file located at the root of your
-  # package. See that file for information about deactivating specific lint
-  # rules and activating additional ones.
-  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.8
-
+  flutter_lints: ^6.0.0
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -109,3 +100,9 @@ flutter_native_splash:
   color_dark: "#F8F5FA"
   android_12:
     color: "#F8F5FA"
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/Elegant Green Paw App Icon.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true

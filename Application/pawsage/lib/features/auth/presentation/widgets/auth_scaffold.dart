@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/loading_overlay.dart';
 
-/// Auth screens ka common frame: scroll hone wala white card.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
@@ -19,23 +17,21 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F8F4),
       body: LoadingOverlay(
         isLoading: isLoading,
         message: loadingMessage,
         child: SafeArea(
-          child: Center(
+          // Image ki tarah content upar se shuru hota hai
+          child: Align(
+            alignment: Alignment.topCenter,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              keyboardDismissBehavior:
+              ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Material(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-                    child: child,
-                  ),
-                ),
+                constraints: const BoxConstraints(maxWidth: 390),
+                child: child,
               ),
             ),
           ),
@@ -50,15 +46,14 @@ class AuthLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TODO: asli logo asset lagana ho to yahan Image.asset
     return Container(
-      width: 54,
-      height: 54,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFFE5EEE8),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: const Icon(Icons.pets, color: AppColors.primary, size: 28),
+      child: const Icon(Icons.pets, color: Color(0xFF145643), size: 23),
     );
   }
 }
