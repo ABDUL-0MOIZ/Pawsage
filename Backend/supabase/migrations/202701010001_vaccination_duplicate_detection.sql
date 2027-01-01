@@ -11,7 +11,7 @@ begin
       concat_ws(
         '|',
         new.pet_id::text,
-        lower(regexp_replace(trim(new.vaccine_name), '\\s+', ' ', 'g')),
+        lower(regexp_replace(trim(new.vaccine_name), '\s+', ' ', 'g')),
         new.dose_date::text
       ),
       0
@@ -22,8 +22,8 @@ begin
     select 1
     from public.vaccination_records existing
     where existing.pet_id = new.pet_id
-      and lower(regexp_replace(trim(existing.vaccine_name), '\\s+', ' ', 'g')) =
-          lower(regexp_replace(trim(new.vaccine_name), '\\s+', ' ', 'g'))
+      and lower(regexp_replace(trim(existing.vaccine_name), '\s+', ' ', 'g')) =
+          lower(regexp_replace(trim(new.vaccine_name), '\s+', ' ', 'g'))
       and existing.dose_date = new.dose_date
       and existing.id is distinct from new.id
   ) then
