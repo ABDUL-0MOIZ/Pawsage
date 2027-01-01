@@ -28,6 +28,8 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  google_mlkit_text_recognition: ^0.15.1
+
   flutter:
     sdk: flutter
 
@@ -38,10 +40,16 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.1
   image_picker: ^1.2.4
-  file_picker: ^13.6.3
+  file_picker: ^10.3.10
   cached_network_image: ^4.1.1
   skeletonizer: ^3.0.0
-  flutter_secure_storage: ^11.2.0
+  flutter_secure_storage: 10.3.4
+
+  pdfx: ^2.11.1
+  flutter_local_notifications: ^19.5.0
+  timezone: ^0.10.1
+  flutter_timezone: ^5.1.1
+  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:

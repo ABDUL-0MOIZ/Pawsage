@@ -67,12 +67,13 @@ class AuthController extends AsyncNotifier<void> {
     required String userId,
     required String fileName,
     required Uint8List bytes,
-    required String contentType,
+    required String contentType, required String docType,
   }) => _repo.uploadVetDocument(
     userId: userId,
     fileName: fileName,
     bytes: bytes,
     contentType: contentType,
+    docType: docType,
   );
   Future<void> sendPasswordReset(String email) =>
       _run(() => _repo.sendPasswordReset(email));

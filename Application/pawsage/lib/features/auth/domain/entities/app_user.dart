@@ -9,7 +9,8 @@ class AppUser {
     required this.role,
     this.phone,
     this.vetStatus,
-    this.hasVetApplication = true,
+    this.hasVetApplication = false,
+    this.accountStatus = 'active',
   });
 
   final String id;
@@ -17,11 +18,11 @@ class AppUser {
   final String fullName;
   final String? phone;
   final UserRole role;
-
-  /// Sirf vet ke liye. Owner/admin ke liye null.
   final VerificationStatus? vetStatus;
   final bool hasVetApplication;
+  final String accountStatus;
 
+  bool get isRestricted => accountStatus == 'restricted';
   bool get isApprovedVet =>
       role == UserRole.vet && vetStatus == VerificationStatus.approved;
 }
