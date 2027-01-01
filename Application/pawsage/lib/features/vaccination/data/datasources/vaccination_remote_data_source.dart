@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/constants/db_tabels.dart';
 import '../../domain/entities/vaccination_pet.dart';
 import '../../domain/entities/vaccination_record.dart';
+import '../../domain/services/vaccination_duplicate_checker.dart';
 
 class VaccinationRemoteDataSource {
   VaccinationRemoteDataSource(this._client);
@@ -97,6 +98,31 @@ class VaccinationRemoteDataSource {
       }
       rethrow;
     }
+  }
+
+  Future<bool> hasDuplicateVaccination({
+    required String petId,
+    required String vaccineName,
+    required DateTime doseDate,
+  }) async {
+    final rows = await _client
+        .from(DbTables.vaccinationRecords)
+        .select(
+          'id, pet_id, vaccine_name, dose_date, is_owner_reported',
+        )
+        .eq('pet_id', petId)
+        .eq('dose_date', _dateOnly(doseDate));
+
+    final records = rows
+        .map((row) => VaccinationRecord.fromMap(row))
+        .toList(growable: false);
+
+    return VaccinationDuplicateChecker.isDuplicate(
+      existingRecords: records,
+      petId: petId,
+      vaccineName: vaccineName,
+      doseDate: doseDate,
+    );
   }
 
   Future<String> createEvidenceSignedUrl(String path) {
