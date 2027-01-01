@@ -41,6 +41,18 @@ class VaccinationRepositoryImpl implements VaccinationRepository {
   }
 
   @override
+  Future<bool> hasDuplicateVaccination({
+    required String petId,
+    required String vaccineName,
+    required DateTime doseDate,
+  }) =>
+      _remote.hasDuplicateVaccination(
+        petId: petId,
+        vaccineName: vaccineName,
+        doseDate: doseDate,
+      );
+
+  @override
   Future<String> createEvidenceSignedUrl(String path) =>
       _remote.createEvidenceSignedUrl(path);
 
