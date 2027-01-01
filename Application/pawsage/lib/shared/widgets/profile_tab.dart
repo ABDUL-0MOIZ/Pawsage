@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../core/errors/app_exception.dart';
-import '../../../../core/utils/formatters.dart';
-import '../../../../core/utils/snackbar.dart';
-import '../../../../core/widgets/surface_card.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/snackbar.dart';
+import '../../core/widgets/surface_card.dart';
 
 import '../../features/auth/domain/entities/user_role.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
@@ -195,3 +195,4 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
+

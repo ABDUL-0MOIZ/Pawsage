@@ -290,5 +290,3 @@ extension _Views on _WorkspaceState {
     }
   }
 }
-
-

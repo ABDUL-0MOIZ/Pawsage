@@ -1,10 +1,10 @@
-import '../../../appointment_management/presentation/screens/appointment_management_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/supabse_clint.dart';
 import '../../../../core/utils/clinic_location.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import 'vet_appointments_tab.dart';
 
 final _inbox = FutureProvider.autoDispose.family((ref, String id) async {
   final db = ref.watch(supabaseProvider);
@@ -47,18 +47,15 @@ class ConsultationsTab extends ConsumerWidget {
               'Consultation requests',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: const Text('Manage appointments'),
+            FilledButton.icon(
               onPressed: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const AppointmentManagementScreen(isVet: true),
-                  ),
-                );
+                await Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const VetAppointmentsTab(),
+                ));
                 if (context.mounted) ref.invalidate(provider);
               },
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: const Text('Manage appointments'),
             ),
             data.when(
               loading: () => const Center(child: CircularProgressIndicator()),

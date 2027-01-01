@@ -48,7 +48,13 @@ kotlin {
 flutter {
     source = "../.."
 }
+<<<<<<< HEAD
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+=======
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
+>>>>>>> addc06a1bdc6abdf34dd2b7b34fa12da14296b38

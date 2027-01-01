@@ -51,10 +51,13 @@ class _Content extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 22),
-        SectionHeader(
-          title: 'My Pets',
-          actionLabel: 'Manage',
-          onAction: () => workspace.switchTab(1),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 16),
+          child: SectionHeader(
+            title: 'My Pets',
+            actionLabel: 'Manage',
+            onAction: () => workspace.switchTab(1),
+          ),
         ),
         const SizedBox(height: 12),
         SizedBox(
@@ -401,7 +404,9 @@ class _Photo extends StatelessWidget {
           future: state.photos.putIfAbsent(path, () => state.widget.store.photoBytes(path)),
           builder: (_, snapshot) => snapshot.hasData
               ? Image.memory(snapshot.data!, fit: BoxFit.cover,
-                  excludeFromSemantics: true, errorBuilder: (_, _, _) => fallback)
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => fallback,
+          )
               : fallback,
         ),
       ),

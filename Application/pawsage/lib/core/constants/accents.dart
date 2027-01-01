@@ -14,3 +14,4 @@ class Accent {
   static const rose = Accent(Color(0xFFFDEAEA), Color(0xFFD64545));
   static const gold = Accent(Color(0xFFFFF4D6), Color(0xFFB8860B));
 }
+

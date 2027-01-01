@@ -19,18 +19,22 @@ class VaccinationPet {
         ? null
         : DateTime.tryParse(map['date_of_birth'].toString());
 
+    final age = map['age'];
     final details = <String>[
       if (species.isNotEmpty)
         '${species[0].toUpperCase()}${species.substring(1)}',
       if (breed != null && breed.isNotEmpty) breed,
-      if (dateOfBirth != null) _formatAge(dateOfBirth),
+      if (dateOfBirth != null)
+        _formatAge(dateOfBirth)
+      else if (age is num)
+        '${age == age.toInt() ? age.toInt() : age} ${age == 1 ? 'year' : 'years'}',
     ].join(' · ');
 
     return VaccinationPet(
       id: map['id'] as String,
       name: map['name'] as String? ?? 'Unnamed pet',
       description: details,
-      imageUrl: map['image_url'] as String?,
+      imageUrl: (map['image_url'] ?? map['photo']) as String?,
     );
   }
 

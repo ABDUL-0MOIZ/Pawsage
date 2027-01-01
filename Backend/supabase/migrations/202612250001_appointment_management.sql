@@ -1,22 +1,8 @@
--- Zawar Sprint 2: availability and appointment transitions for the team's numbered migrations.
--- Apply in a TEST database after 001–007, only after Moeez confirms the live schema.
--- Do not apply together with the alternate Backend timestamped appointment migrations.
-begin;
+-- Appointment availability and rescheduling support.
+-- Apply only after 20261222041909_appointments_and_vet_directory.sql
+-- and 20261222041923_appointments_policy_tuning.sql.
 
--- Abort before any change if the team baseline is not installed.
-do $
-begin
-  if to_regclass('public.consultation_requests') is null
-     or to_regclass('public.vet_profiles') is null
-     or not exists (
-       select 1 from information_schema.columns
-       where table_schema = 'public' and table_name = 'vet_profiles'
-         and column_name = 'user_id'
-     ) then
-    raise exception 'Expected numbered migrations 001-007; confirm the canonical schema first';
-  end if;
-end;
-$;
+begin;
 
 alter table public.consultation_requests
   add column if not exists appointment_at timestamptz;
@@ -41,7 +27,7 @@ as $$
   select exists (
     select 1
     from public.vet_profiles v
-    where v.user_id = p_id
+    where v.id = p_id
       and v.verification_status = 'approved'
   );
 $$;

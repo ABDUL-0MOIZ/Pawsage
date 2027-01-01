@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/router/route_names.dart';
+import 'record_vaccination_screen.dart';
+import '../../domain/entities/vaccination_pet.dart';
 import '../../domain/entities/vaccination_record.dart';
 import '../providers/vaccination_providers.dart';
 
 /// S1-15: displays vaccination history and upcoming due dates for owner pets.
 class VaccinationScheduleScreen extends ConsumerWidget {
-  const VaccinationScheduleScreen({super.key, this.petId});
+  const VaccinationScheduleScreen({super.key, required this.pet});
 
-  final String? petId;
+  final VaccinationPet pet;
+  String? get petId => pet.id;
+
+  void record(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RecordVaccinationScreen(pet: pet),
+    ));
+  }
 
   String _formatDate(DateTime date) {
     const months = [
@@ -32,7 +39,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         title: Text(
-          petId == null ? 'Vaccination Schedule' : 'Pet Vaccination Schedule',
+          'Vaccination Schedule',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
@@ -40,16 +47,9 @@ class VaccinationScheduleScreen extends ConsumerWidget {
         ),
         leading: IconButton(
           tooltip: 'Back',
-          onPressed: () => context.pop(),
+          onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: () => ref.invalidate(vaccinationRecordsProvider),
-            icon: const Icon(Icons.refresh, color: AppColors.primary),
-          ),
-        ],
       ),
       body: recordsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -65,26 +65,14 @@ class VaccinationScheduleScreen extends ConsumerWidget {
               ? records
               : records.where((record) => record.petId == petId).toList();
 
-          if (visibleRecords.isEmpty) {
-            return _ScheduleMessage(
-              icon: Icons.vaccines_outlined,
-              title: petId == null
-                  ? 'No vaccinations recorded yet'
-                  : 'No vaccination records found for this pet',
-              message: petId == null
-                  ? 'Your pets’ vaccination history and next due dates will appear here.'
-                  : 'This pet does not have any saved vaccination records yet.',
-              actionLabel: 'Record vaccination',
-              onAction: () => context.push(RouteNames.recordVaccination),
-            );
-          }
-
           final withDueDate = visibleRecords
               .where((record) => record.nextDueDate != null)
-              .toList();
+              .toList()
+            ..sort((a, b) => a.nextDueDate!.compareTo(b.nextDueDate!));
           final withoutDueDate = visibleRecords
               .where((record) => record.nextDueDate == null)
               .toList();
+          final next = withDueDate.isEmpty ? null : withDueDate.first;
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -92,11 +80,38 @@ class VaccinationScheduleScreen extends ConsumerWidget {
               await ref.read(vaccinationRecordsProvider.future);
             },
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
               children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('VACCINE REMINDER', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 12),
+                      Text(next?.vaccineName ?? 'No scheduled dose', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Text(next == null ? 'Record a vaccination to get started.' : '${next.isOverdue ? "Overdue" : next.isDueToday ? "Due today" : "Next dose"} · ${_formatDate(next.nextDueDate!)}', style: const TextStyle(color: Colors.white)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.pets)),
+                    title: Text(pet.name),
+                    subtitle: Text(pet.description),
+                    trailing: Text('${visibleRecords.length} records'),
+                  ),
+                ),
                 _ScheduleSummary(
                   total: visibleRecords.length,
-                  upcoming: withDueDate.length,
+                  upcoming: withDueDate.where((r) => !r.isOverdue).length,
                   missing: withoutDueDate.length,
                 ),
                 const SizedBox(height: 12),
@@ -105,13 +120,19 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                     try {
                       final count = await ref
                           .read(vaccinationReminderServiceProvider)
-                          .syncReminders(records, requestPermission: true);
+                          .syncReminders(
+                        records,
+                        requestPermission: true,
+                      );
+
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(count == 0
-                                ? 'No future vaccination reminders to schedule, or notification permission was denied.'
-                                : '$count vaccination reminder(s) scheduled.'),
+                            content: Text(
+                              count == 0
+                                  ? 'No future vaccination reminders to schedule, or notification permission was denied.'
+                                  : '$count vaccination reminder(s) scheduled.',
+                            ),
                           ),
                         );
                       }
@@ -119,7 +140,9 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Could not schedule reminders. Please try again.'),
+                            content: Text(
+                              'Could not schedule reminders. Please try again.',
+                            ),
                           ),
                         );
                       }
@@ -129,14 +152,26 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                   label: const Text('Enable vaccination reminders'),
                 ),
                 const SizedBox(height: 18),
-                const _SectionTitle('Vaccination records'),
+                const _SectionTitle('Vaccine reminders'),
                 const SizedBox(height: 10),
+                if (withDueDate.isEmpty) const Text('No scheduled reminders yet.'),
                 for (final record in withDueDate)
                   _VaccinationRecordCard(
                     record: record,
                     formatDate: _formatDate,
                   ),
                 const SizedBox(height: 18),
+                const _SectionTitle('Medical records'),
+                const SizedBox(height: 8),
+                if (visibleRecords.isEmpty) const Text('No vaccinations recorded yet.'),
+                for (final entry in visibleRecords)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.check_circle_outline, color: AppColors.primary),
+                      title: Text(entry.vaccineName),
+                      subtitle: Text('${_formatDate(entry.doseDate)} · ${entry.isOwnerReported ? "Owner-reported" : "Recorded dose"}'),
+                    ),
+                  ),
                 if (withoutDueDate.isNotEmpty) ...[
                   const _SectionTitle('Due date not recorded'),
                   const SizedBox(height: 8),
@@ -153,7 +188,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                 ],
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: () => context.push(RouteNames.recordVaccination),
+                  onPressed: () => record(context),
                   icon: const Icon(Icons.add),
                   label: const Text('Record another vaccination'),
                 ),
@@ -189,7 +224,7 @@ class _ScheduleSummary extends StatelessWidget {
         children: [
           _SummaryValue(value: total, label: 'Records'),
           const SizedBox(width: 22),
-          _SummaryValue(value: upcoming, label: 'With due date'),
+          _SummaryValue(value: upcoming, label: 'Upcoming'),
           const SizedBox(width: 22),
           _SummaryValue(value: missing, label: 'No due date'),
         ],
@@ -199,34 +234,37 @@ class _ScheduleSummary extends StatelessWidget {
 }
 
 class _SummaryValue extends StatelessWidget {
-  const _SummaryValue({required this.value, required this.label});
+  const _SummaryValue({
+    required this.value,
+    required this.label,
+  });
 
   final int value;
   final String label;
 
   @override
   Widget build(BuildContext context) => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$value',
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 10,
-              ),
-            ),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$value',
+          style: const TextStyle(
+            color: AppColors.primary,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-      );
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 10,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -236,16 +274,16 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-        ),
-      );
+    title,
+    style: const TextStyle(
+      color: AppColors.textPrimary,
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 }
 
-class _VaccinationRecordCard extends ConsumerWidget {
+class _VaccinationRecordCard extends StatelessWidget {
   const _VaccinationRecordCard({
     required this.record,
     required this.formatDate,
@@ -255,15 +293,16 @@ class _VaccinationRecordCard extends ConsumerWidget {
   final String Function(DateTime) formatDate;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final dueDate = record.nextDueDate;
+
     final status = dueDate == null
         ? 'Due date not recorded'
         : record.isOverdue
-            ? 'Overdue'
-            : record.isDueToday
-                ? 'Due today'
-                : 'Next dose: ${formatDate(dueDate)}';
+        ? 'Overdue'
+        : record.isDueToday
+        ? 'Due today'
+        : 'Next dose: ${formatDate(dueDate)}';
 
     final statusColor = record.isOverdue
         ? const Color(0xFFB3261E)
@@ -282,8 +321,11 @@ class _VaccinationRecordCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.vaccines_outlined,
-                  color: AppColors.primary, size: 20),
+              const Icon(
+                Icons.vaccines_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -329,45 +371,6 @@ class _VaccinationRecordCard extends ConsumerWidget {
               fontSize: 12,
             ),
           ),
-          if (record.sourceImagePath != null) ...[
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: () async {
-                try {
-                  final url = await ref
-                      .read(vaccinationRepositoryProvider)
-                      .createEvidenceSignedUrl(record.sourceImagePath!);
-                  if (!context.mounted) return;
-                  await showDialog<void>(
-                    context: context,
-                    builder: (dialogContext) => Dialog(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: InteractiveViewer(
-                          child: Image.network(
-                            url,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => const Padding(
-                              padding: EdgeInsets.all(24),
-                              child: Text('Could not load this evidence image.'),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Could not open vaccination evidence.')),
-                    );
-                  }
-                }
-              },
-              icon: const Icon(Icons.image_outlined, size: 17),
-              label: const Text('View attached evidence'),
-            ),
-          ],
           if (record.isOwnerReported) ...[
             const SizedBox(height: 8),
             const Text(
@@ -391,31 +394,34 @@ class _MissingDueDateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.event_busy, color: AppColors.textSecondary),
-        title: Text(
-          record.vaccineName,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          record.petName,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 11,
-          ),
-        ),
-        trailing: const Text(
-          'Not recorded',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 10,
-          ),
-        ),
-      );
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(
+      Icons.event_busy,
+      color: AppColors.textSecondary,
+    ),
+    title: Text(
+      record.vaccineName,
+      style: const TextStyle(
+        color: AppColors.textPrimary,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    subtitle: Text(
+      record.petName,
+      style: const TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 11,
+      ),
+    ),
+    trailing: const Text(
+      'Not recorded',
+      style: TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 10,
+      ),
+    ),
+  );
 }
 
 class _ScheduleMessage extends StatelessWidget {
@@ -435,40 +441,40 @@ class _ScheduleMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 44, color: AppColors.primary),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
-                ),
-              ],
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 44, color: AppColors.primary),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-      );
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: onAction,
+              child: Text(actionLabel!),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }

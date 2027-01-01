@@ -1,0 +1,39 @@
+name: Pawsage QA
+on:
+  push:
+    branches: [Moeez, Husnain]
+    paths:
+      - 'Application/pawsage/**'
+      - '.github/workflows/pawsage-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: pawsage-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: Application/pawsage
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Flutter 3.50.3
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fsSL https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz -o flutter.tar.xz
+          echo "2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce  flutter.tar.xz" | sha256sum --check
+          tar xf flutter.tar.xz
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+        id: deps
+      - run: flutter analyze --no-pub --no-fatal-infos
+      - name: Flutter unit and widget tests
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: flutter test --no-pub --reporter expanded
+      - name: Chrome navigation and form validation
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: flutter test --no-pub --platform chrome test/widget_test.dart test/qa_rules_test.dart

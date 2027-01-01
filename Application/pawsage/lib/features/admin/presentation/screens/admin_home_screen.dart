@@ -77,7 +77,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
           ],
         ),
       );
-      if (reason == null) return;
+      if (!mounted || reason == null) return;
       if (reason.isEmpty) { message('Please enter a rejection reason.'); return; }
     }
     setState(() => busy = true);
@@ -87,7 +87,10 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         'rejection_reason': approve ? null : reason,
         'reviewed_by': admin.id,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('user_id', vet['user_id']);
+      })
+          .eq('user_id', vet['user_id'])
+          .select('user_id')
+          .single();
       await loadData();
       if (mounted) message(approve ? 'Vet approved successfully.' : 'Application rejected.');
     } catch (e) {

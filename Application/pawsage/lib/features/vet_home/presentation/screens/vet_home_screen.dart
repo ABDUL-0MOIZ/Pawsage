@@ -1,4 +1,5 @@
 import 'consultations_tab.dart';
+import 'vet_appointments_tab.dart';
 
 import 'package:flutter/material.dart';
 
@@ -41,8 +42,11 @@ class VetHomeScreen extends StatelessWidget {
           label: 'Profile',
         ),
       ],
-      centerLabel: 'New Appointment',
-      onCenterTap: () => showComingSoon(context, 'New appointment'),
+      centerLabel: 'Appointments',
+      onCenterTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const VetAppointmentsTab(),
+      )),
+      centerIcon: Icons.calendar_month_outlined,
     );
   }
 }

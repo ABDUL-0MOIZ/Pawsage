@@ -19,6 +19,7 @@ import '../../../../core/constants/accents.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_shell.dart';
 import 'vet_search_tab.dart';
+import 'appointments_screen.dart';
 import '../../../../core/widgets/quick_action_grid.dart';
 import '../../../../core/widgets/round_icon_button.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -55,6 +56,7 @@ class OwnerHomeScreen extends ConsumerWidget {
         body: Center(child: Text('Please login to continue.')),
       );
     }
+    ref.watch(ownerAppointmentsRealtimeProvider);
     return OwnerWorkspace(
       key: ValueKey(id),
       ownerName: currentUser.value!.fullName,
@@ -74,10 +76,8 @@ class OwnerWorkspace extends StatefulWidget {
     this.onSchedule,
     this.onHistory,
     this.choosePhoto,
-    this.openAddOnStart = false,
   });
   final String? ownerName;
-  final bool openAddOnStart;
   final PetStore store;
   final PetAction? onSchedule, onHistory;
   final Future<XFile?> Function()? choosePhoto;
@@ -92,9 +92,7 @@ class _WorkspaceState extends State<OwnerWorkspace> {
 
   void switchTab(int index) => setState(() => tab = index);
 
-  late final List<_Page> stack = widget.openAddOnStart
-      ? [_Page.home, _Page.add]
-      : [_Page.home];
+  final stack = [_Page.home];
   _Page get page => stack.last;
   List<Pet> pets = [];
   String? selected, error;
@@ -149,11 +147,9 @@ class _WorkspaceState extends State<OwnerWorkspace> {
       if (!mounted) return;
       setState(() {
         pets = result;
-        if (selected != null && !pets.any((p) => p.id == selected)) {
+        if (!pets.any((p) => p.id == selected)) {
           selected = pets.firstOrNull?.id;
           stack.removeRange(1, stack.length);
-        } else if (selected == null) {
-          selected = pets.firstOrNull?.id;
         }
         loading = false;
       });
@@ -268,65 +264,65 @@ class _WorkspaceState extends State<OwnerWorkspace> {
   }
 
   Widget _petPage(bool root) => Scaffold(
-        body: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 510),
-              child: RefreshIndicator(
-                onRefresh: load,
-                color: AppColors.primary,
-                backgroundColor: Colors.white,
-                notificationPredicate: (notification) =>
-                root && !loading && notification.depth == 0,
-                child: SingleChildScrollView(
-                  key: ValueKey((page, tab)),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 12,
+    body: SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 510),
+          child: RefreshIndicator(
+            onRefresh: load,
+            color: AppColors.primary,
+            backgroundColor: Colors.white,
+            notificationPredicate: (notification) =>
+            root && !loading && notification.depth == 0,
+            child: SingleChildScrollView(
+              key: ValueKey((page, tab)),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          if (!root) BackButton(onPressed: back),
-                          const Icon(Icons.pets, color: AppColors.primary),
-                          const SizedBox(width: 8),
-                          const Expanded(
-                            child: Text(
-                              'Pawsage',
-                              style: TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                      if (!root) BackButton(onPressed: back),
+                      const Icon(Icons.pets, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Pawsage',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
                           ),
-                          if (root && !dashboardEnabled)
-                            TextButton(
-                              onPressed: signOut,
-                              child: const Text('Sign Out'),
-                            ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      if (loading)
-                        const Center(
-                          child: CircularProgressIndicator(
-                            semanticsLabel: 'Loading pets',
-                          ),
-                        )
-                      else if (error != null) ...[
-                        Semantics(liveRegion: true, child: Text(error!)),
-                        AppButton(label: 'Retry', onPressed: load),
-                      ] else
-                        ...content(),
+                      if (root && !dashboardEnabled)
+                        TextButton(
+                          onPressed: signOut,
+                          child: const Text('Sign Out'),
+                        ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  if (loading)
+                    const Center(
+                      child: CircularProgressIndicator(
+                        semanticsLabel: 'Loading pets',
+                      ),
+                    )
+                  else if (error != null) ...[
+                    Semantics(liveRegion: true, child: Text(error!)),
+                    AppButton(label: 'Retry', onPressed: load),
+                  ] else
+                    ...content(),
+                ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
