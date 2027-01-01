@@ -184,9 +184,8 @@ class _AppointmentGroup extends ConsumerWidget {
               Align(alignment: Alignment.centerRight, child: TextButton(
                 onPressed: () async {
                   try {
-                    await ref.read(supabaseProvider).from('consultation_requests')
-                        .update({'status': 'cancelled'})
-                        .eq('id', row['id']).select('id').single();
+                    await ref.read(appointmentRepositoryProvider)
+                        .updateRequest(row['id'] as String, 'cancelled');
                     onChanged();
                   } catch (_) {
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(

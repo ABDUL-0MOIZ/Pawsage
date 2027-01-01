@@ -8,7 +8,7 @@ import '../../domain/entities/vet_dashboard.dart';
 VetDashboard dashboardFromRequests(List<AppointmentRequest> rows, DateTime now) {
   Appointment item(AppointmentRequest row) => Appointment(
     id: row.id,
-    petName: 'Pet ${row.petId}',
+    petName: 'Pet ${row.petId.length > 8 ? row.petId.substring(0, 8) : row.petId}',
     breed: row.reason,
     ageText: '',
     ownerName: 'Pet owner',
