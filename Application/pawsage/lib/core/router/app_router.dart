@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +16,7 @@ import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/vet_verification_pending_screen.dart';
 import '../../features/owner_home/presentation/screens/owner_home_screen.dart';
 import '../../features/vet_home/presentation/screens/vet_home_screen.dart';
+import '../../features/vaccination/data/services/vaccination_reminder_service.dart';
 import '../../features/vaccination/presentation/screens/record_vaccination_screen.dart';
 import '../../features/vaccination/presentation/screens/vaccination_schedule_screen.dart';
 import '../../features/health_records/presentation/screens/add_record_screen.dart';
@@ -30,6 +33,32 @@ String homeFor(AppUser user) {
     case UserRole.vet:
       if (!user.hasVetApplication) return RouteNames.vetRegistration;
       return user.isApprovedVet ? RouteNames.vetHome : RouteNames.vetVerification;
+  }
+}
+
+Future<void> _initializeVaccinationReminders(GoRouter router) async {
+  try {
+    final launchedPetId =
+        await VaccinationReminderService.instance.initialize(
+      onNotificationTap: (petId) async {
+        final location = Uri(
+          path: RouteNames.vaccinationSchedule,
+          queryParameters: {'petId': petId},
+        ).toString();
+        router.go(location);
+      },
+    );
+
+    if (launchedPetId != null) {
+      final location = Uri(
+        path: RouteNames.vaccinationSchedule,
+        queryParameters: {'petId': launchedPetId},
+      ).toString();
+      router.go(location);
+    }
+  } catch (error, stackTrace) {
+    debugPrint('Vaccination reminder initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
   }
 }
 
@@ -74,7 +103,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     }
   }
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: RouteNames.splash,
     refreshListenable: refresh,
     redirect: redirect,
@@ -125,4 +154,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: RouteNames.adminHome, builder: (_, _) => const AdminHomeScreen()),
     ],
   );
+
+  unawaited(_initializeVaccinationReminders(router));
+  return router;
 });
