@@ -105,7 +105,7 @@ class VaccinationScheduleScreen extends ConsumerWidget {
                     try {
                       final count = await ref
                           .read(vaccinationReminderServiceProvider)
-                          .syncReminders(records, requestPermission: true);
+                          .syncReminders(visibleRecords, requestPermission: true);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
