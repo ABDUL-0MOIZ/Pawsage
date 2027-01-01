@@ -10,6 +10,8 @@ class UserModel extends AppUser {
     required super.role,
     super.phone,
     super.vetStatus,
+    super.vetReviewNote,
+    super.vetReviewedAt,
     super.hasVetApplication,
     super.accountStatus,
   });
@@ -26,7 +28,9 @@ class UserModel extends AppUser {
     final hasVetApplication = role == UserRole.vet && vetMap != null;
     final vetStatus = vetMap == null
         ? null
-        : VerificationStatus.fromString(vetMap['verification_status'] as String?);
+        : VerificationStatus.fromString(
+            vetMap['verification_status'] as String?,
+          );
 
     return UserModel(
       id: map['id'] as String,
@@ -36,6 +40,8 @@ class UserModel extends AppUser {
       role: role,
       hasVetApplication: hasVetApplication,
       vetStatus: vetStatus,
+      vetReviewNote: vetMap?['rejection_reason'] as String?,
+      vetReviewedAt: DateTime.tryParse(vetMap?['reviewed_at'] as String? ?? ''),
       accountStatus: (map['account_status'] as String?) ?? 'active',
     );
   }

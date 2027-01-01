@@ -1,7 +1,5 @@
-
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthChangeEvent;
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 
 import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/app_user.dart';
@@ -67,15 +65,14 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String phone,
     required String password,
-  }) =>
-      _guard(
-            () => _remote.signUp(
-          email: email.trim().toLowerCase(),
-          password: password,
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-        ),
-      );
+  }) => _guard(
+    () => _remote.signUp(
+      email: email.trim().toLowerCase(),
+      password: password,
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+    ),
+  );
 
   @override
   Future<String> createVetAccount({
@@ -83,16 +80,20 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String phone,
     required String password,
-  }) =>
-      _guard(
-            () => _remote.createVetAccount(
-          email: email.trim().toLowerCase(),
-          password: password,
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-        ),
-      );
+    required String licenseNumber,
+  }) => _guard(
+    () => _remote.createVetAccount(
+      email: email.trim().toLowerCase(),
+      password: password,
+      licenseNumber: licenseNumber.trim(),
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+    ),
+  );
 
+  @override
+  Future<bool> isVetLicenseAvailable(String licenseNumber) =>
+      _guard(() => _remote.isVetLicenseAvailable(licenseNumber.trim()));
 
   @override
   Future<void> submitVetApplication({
@@ -105,7 +106,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required List<String> documentPaths,
   }) {
     return _guard(
-          () => _remote.submitVetApplication(
+      () => _remote.submitVetApplication(
         clinicName: clinicName.trim(),
         degree: degree.trim(),
         university: university.trim(),
@@ -124,24 +125,20 @@ class AuthRepositoryImpl implements AuthRepository {
     required Uint8List bytes,
     required String contentType,
     required String docType,
-  }) =>
-      _guard(
-            () => _remote.uploadVetDocument(
-          userId: userId,
-          fileName: fileName,
-          bytes: bytes,
-          contentType: contentType,
-          docType: docType,
-        ),
-      );
+  }) => _guard(
+    () => _remote.uploadVetDocument(
+      userId: userId,
+      fileName: fileName,
+      bytes: bytes,
+      contentType: contentType,
+      docType: docType,
+    ),
+  );
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) =>
+  Future<void> signIn({required String email, required String password}) =>
       _guard(
-            () => _remote.signIn(
+        () => _remote.signIn(
           email: email.trim().toLowerCase(),
           password: password,
         ),

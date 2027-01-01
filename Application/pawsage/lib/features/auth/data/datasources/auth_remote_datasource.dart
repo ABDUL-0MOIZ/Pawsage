@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/env.dart';
 import '../../../../core/constants/db_tabels.dart';
+import '../../../../core/errors/app_exception.dart';
 
 /// Sirf Supabase calls. Koi business logic nahi.
 class AuthRemoteDataSource {
@@ -45,16 +46,35 @@ class AuthRemoteDataSource {
     required String password,
     required String fullName,
     required String phone,
+    required String licenseNumber,
   }) async {
     final existingUser = _client.auth.currentUser;
     if (existingUser != null) return existingUser.id;
 
-    final result = await _client.auth.signUp(
-      email: email,
-      password: password,
-      data: {'full_name': fullName, 'phone': phone, 'requested_role': 'vet','role': 'vet'},
-      emailRedirectTo: Env.emailVerificationRedirect,
-    );
+    final AuthResponse result;
+    try {
+      result = await _client.auth.signUp(
+        email: email,
+        password: password,
+        data: {
+          'full_name': fullName,
+          'phone': phone,
+          'requested_role': 'vet',
+          'role': 'vet',
+          'license_number': licenseNumber.trim(),
+        },
+        emailRedirectTo: Env.emailVerificationRedirect,
+      );
+    } catch (_) {
+      // A concurrent signup may have claimed the number after the first check.
+      if (!await isVetLicenseAvailable(licenseNumber)) {
+        throw const AppException(
+          'An account already uses this registration number. Check the number before continuing.',
+          title: 'Duplicate registration number',
+        );
+      }
+      rethrow;
+    }
     final user = result.user;
     if (user == null) {
       throw const AuthException(
@@ -79,6 +99,13 @@ class AuthRemoteDataSource {
     return user.id;
   }
 
+  Future<bool> isVetLicenseAvailable(String licenseNumber) async {
+    final result = await _client.rpc(
+      'is_vet_license_available',
+      params: {'p_license_number': licenseNumber},
+    );
+    return result == true;
+  }
 
   Future<void> submitVetApplication({
     required String clinicName,
@@ -86,7 +113,7 @@ class AuthRemoteDataSource {
     required String university,
     required String licenseNumber,
     required String licenseAuthority,
-     required String graduationYear,
+    required String graduationYear,
     List<String>? documentPaths,
   }) async {
     final user = _client.auth.currentUser;
@@ -137,7 +164,6 @@ class AuthRemoteDataSource {
     }
   }
 
-
   Future<String> uploadVetDocument({
     required String userId,
     required String fileName,
@@ -151,33 +177,22 @@ class AuthRemoteDataSource {
       throw Exception('Please sign in again before uploading documents.');
     }
 
-    const allowedTypes = {
-      'degree',
-      'license',
-      'clinic_registration',
-    };
+    const allowedTypes = {'degree', 'license', 'clinic_registration'};
 
     if (!allowedTypes.contains(docType)) {
       throw ArgumentError('Invalid document type: $docType');
     }
 
-    final safeName = fileName.replaceAll(
-      RegExp(r'[^a-zA-Z0-9._-]'),
-      '_',
-    );
+    final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
 
-    final path =
-        '$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+    final path = '$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
     final bucket = _client.storage.from(StorageBuckets.vetDocuments);
 
     await bucket.uploadBinary(
       path,
       bytes,
-      fileOptions: FileOptions(
-        contentType: contentType,
-        upsert: false,
-      ),
+      fileOptions: FileOptions(contentType: contentType, upsert: false),
     );
 
     try {
@@ -199,7 +214,6 @@ class AuthRemoteDataSource {
     }
   }
 
-
   Future<void> signIn({required String email, required String password}) async {
     await _client.auth.signInWithPassword(email: email, password: password);
   }
@@ -211,8 +225,6 @@ class AuthRemoteDataSource {
   Future<void> updatePassword(String newPassword) async {
     await _client.auth.updateUser(UserAttributes(password: newPassword));
   }
-
-
 
   Future<Map<String, dynamic>?> fetchProfile(String userId) async {
     final response = await _client
@@ -226,7 +238,9 @@ class AuthRemoteDataSource {
         account_status,
         vet_profiles!vet_profiles_user_id_fkey(
           user_id,
-          verification_status
+          verification_status,
+          rejection_reason,
+          reviewed_at
         )
       ''')
         .eq('id', userId)
@@ -234,6 +248,4 @@ class AuthRemoteDataSource {
 
     return response;
   }
-
 }
-

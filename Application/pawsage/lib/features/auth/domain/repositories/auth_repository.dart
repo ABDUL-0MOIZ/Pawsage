@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 import '../entities/app_user.dart';
@@ -22,14 +21,19 @@ abstract class AuthRepository {
     required String email,
     required String phone,
     required String password,
+    required String licenseNumber,
   });
+
+  Future<bool> isVetLicenseAvailable(String licenseNumber);
 
   Future<void> submitVetApplication({
     required String clinicName,
     required String degree,
     required String university,
     required String licenseNumber,
-    required String licenseAuthority, required String graduationYear, required List<String> documentPaths,
+    required String licenseAuthority,
+    required String graduationYear,
+    required List<String> documentPaths,
   });
 
   Future<String> uploadVetDocument({
@@ -40,10 +44,7 @@ abstract class AuthRepository {
     required String docType,
   });
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  });
+  Future<void> signIn({required String email, required String password});
 
   Future<void> signOut();
 

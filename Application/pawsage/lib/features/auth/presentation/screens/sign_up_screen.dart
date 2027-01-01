@@ -10,7 +10,6 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/utils/snackbar.dart';
 import '../../../../core/utils/validators.dart';
-import '../../../../core/widgets/app_botton.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/error_banner.dart';
 import '../../domain/entities/user_role.dart';
@@ -18,6 +17,7 @@ import '../../data/services/vet_document_ocr_service.dart';
 import '../providers/auth_controller.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/auth_scaffold.dart';
+import '../widgets/auth_page_layout.dart';
 import '../widgets/auth_status_view.dart';
 import '../widgets/role_selector.dart';
 
@@ -30,24 +30,24 @@ class SignUpScreen extends ConsumerStatefulWidget {
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-
 class _RegistrationDocument {
   const _RegistrationDocument(
-      this.name,
-      this.bytes,
-      this.extension, {
-        this.docType = 'degree',
-      });
+    this.name,
+    this.bytes,
+    this.extension, {
+    this.docType = 'degree',
+    this.recognizedText = '',
+  });
 
   final String name;
   final Uint8List bytes;
   final String extension;
   final String docType;
+  final String recognizedText;
 }
 
-
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
-  final _formKeys = List.generate(3, (_) => GlobalKey<FormState>());
+  final _formKeys = List.generate(5, (_) => GlobalKey<FormState>());
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
@@ -74,7 +74,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   String? _ocrMessage;
 
   // Account pehle se bana ho to personal details (step 0) dobara nahi poochni
-  int get _firstStep => widget.vetApplicationOnly ? 1 : 0;
+  int get _firstStep => widget.vetApplicationOnly ? 2 : 0;
 
   @override
   void dispose() {
@@ -96,11 +96,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     super.dispose();
   }
 
-  Future<void> _pickDocuments() async {
+  Future<void> _pickDocuments({String? requiredType}) async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
-      allowMultiple: true,
+      allowMultiple: requiredType == null,
       withData: true,
     );
 
@@ -150,10 +150,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         var text = '';
 
         try {
-          text = await _ocrService.readText(
-            bytes: bytes,
-            extension: extension,
-          );
+          text = await _ocrService.readText(bytes: bytes, extension: extension);
         } catch (_) {
           // Keep the attachment available for manual classification.
         }
@@ -164,7 +161,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           incomplete = true;
         }
 
-        final docType = _guessDocumentType(text);
+        final docType = requiredType ?? _guessDocumentType(text);
 
         _documents.add(
           _RegistrationDocument(
@@ -172,6 +169,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             bytes,
             extension,
             docType: docType,
+            recognizedText: text,
           ),
         );
 
@@ -190,8 +188,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       if (!mounted) return;
 
       setState(() {
-        _ocrMessage =
-        'Could not read one of the files. You can still enter details manually.';
+        _ocrMessage = 'Could not read one of the files. You can still enter details manually.';
       });
 
       showAppSnackBar(
@@ -204,7 +201,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       }
     }
   }
-
 
   bool get _hasRequiredDocuments {
     final types = _documents.map((document) => document.docType).toSet();
@@ -238,15 +234,19 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         .toList();
 
     String? findValue(List<String> labels) {
-      for (final line in lines) {
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
         final lower = line.toLowerCase();
         for (final label in labels) {
-          final index = lower.indexOf(label);
+          final key = label.replaceFirst(RegExp(r':$'), '');
+          final index = lower.indexOf(key);
           if (index >= 0) {
-            final value = line.substring(index + label.length)
-                .replaceFirst(RegExp(r'^\s*[:：#-]\s*'), '')
+            final value = line
+                .substring(index + key.length)
+                .replaceFirst(RegExp(r'^\s*[:：#-]?\s*'), '')
                 .trim();
             if (value.length >= 2) return value;
+            if (i + 1 < lines.length) return lines[i + 1];
           }
         }
       }
@@ -254,44 +254,52 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     }
 
     if (docType == 'degree') {
-      final degree = findValue(['degree:', 'qualification:', 'degree name:']);
-      final university = findValue(['university:', 'awarded by:', 'institution:']);
+      final degree = findValue(['degree name:', 'degree:', 'qualification:']);
+      final university = findValue([
+        'university:',
+        'awarded by:',
+        'institution:',
+      ]);
       final year = findValue(['graduation year:', 'year of passing:', 'year:']);
 
-      if (_degree.text.trim().isEmpty) {
-        final match = RegExp(
-          r'\b(DVM|BVSc|B\.V\.Sc|Doctor of Veterinary Medicine)\b',
-          caseSensitive: false,
-        ).firstMatch(text);
-        if (degree != null) {
-          _degree.text = degree;
-        } else if (match != null) {
-          _degree.text = match.group(0)!;
-        }
+      final degreeMatch = RegExp(
+        r'\b(DVM|BVSc|B\.V\.Sc|Doctor of Veterinary Medicine)\b',
+        caseSensitive: false,
+      ).firstMatch(text);
+      if (degree != null && _degree.text.isEmpty) {
+        _degree.text = degree;
+      } else if (degreeMatch != null && _degree.text.isEmpty) {
+        _degree.text = degreeMatch.group(0)!;
       }
 
-      if (_university.text.trim().isEmpty && university != null) {
+      if (university != null && _university.text.isEmpty) {
         _university.text = university;
       }
 
-      if (_graduationYear.text.trim().isEmpty) {
-        final match = RegExp(r'\b(19[5-9]\d|20[0-2]\d)\b').firstMatch(year ?? text);
-        if (match != null) _graduationYear.text = match.group(0)!;
+      final yearMatch = RegExp(r'\b(19[5-9]\d|20[0-2]\d)\b')
+          .firstMatch(year ?? text);
+      if (yearMatch != null && _graduationYear.text.isEmpty) {
+        _graduationYear.text = yearMatch.group(0)!;
       }
     }
 
     if (docType == 'license') {
-      final number = findValue(['license number:', 'licence number:', 'registration no:', 'registration number:']);
+      final number = findValue([
+        'license number:',
+        'licence number:',
+        'registration no:',
+        'registration number:',
+      ]);
       final authority = findValue([
         'issuing authority:',
         'issued by:',
         'authority:',
         'veterinary council:',
       ]);
-      if (_license.text.trim().isEmpty && number != null) {
+      if (number != null && _license.text.isEmpty) {
         _license.text = number;
       }
-      if (_authority.text.trim().isEmpty && authority != null) {
+      if (authority != null && _authority.text.isEmpty) {
         _authority.text = authority;
       }
     }
@@ -303,16 +311,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         'establishment name:',
       ]);
 
-      if (_clinic.text.trim().isEmpty && clinic != null) {
+      if (clinic != null && _clinic.text.isEmpty) {
         _clinic.text = clinic;
       }
     }
-    if (mounted) setState(() {});
   }
 
-
   // PART 1: sign_up_screen.dart mein `Future<void> _submit()` se le kar
-// `Widget _professionalDetails()` se bilkul pehle tak sab is se replace karein.
+  // `Widget _professionalDetails()` se bilkul pehle tak sab is se replace karein.
 
   bool _privacy = false;
   bool _privacyMissing = false;
@@ -320,22 +326,49 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   bool _isEmailInUse(Object error) {
     final text = error.toString().toLowerCase();
-    return text.contains('already registered') ||
-        text.contains('already in use') ||
-        text.contains('already exists') ||
-        text.contains('already_exists');
+    return text.contains('email') &&
+        (text.contains('already registered') ||
+            text.contains('already in use') ||
+            text.contains('already exists') ||
+            text.contains('already_exists'));
   }
 
   void _handleError(Object error) {
     if (!mounted) return;
     setState(() {
-      if (_isEmailInUse(error)) {
+      if (_role == UserRole.vet &&
+          error.toString().toLowerCase().contains(
+            'email confirmation is enabled',
+          )) {
+        _error = null;
+        _status = 'verify';
+      } else if (_isEmailInUse(error)) {
         _error = null;
         _status = 'inUse';
       } else {
         _error = AppException.from(error);
       }
     });
+  }
+
+  Future<void> _checkLicenseNumber() async {
+    final available = await ref
+        .read(authControllerProvider.notifier)
+        .isVetLicenseAvailable(_license.text.trim());
+    if (!available) {
+      throw const AppException(
+        'An account already uses this registration number. You cannot create another account with it. Please check the number.',
+        title: 'Duplicate registration number',
+      );
+    }
+  }
+
+  Future<void> _chooseMissingDocument() async {
+    final types = _documents.map((document) => document.docType).toSet();
+    final missing = types.contains('degree') ? 'license' : 'degree';
+    await _pickDocuments(requiredType: missing);
+    if (!mounted || !_hasRequiredDocuments) return;
+    setState(() => _step = _consent ? 4 : 2);
   }
 
   Future<void> _submit() async {
@@ -346,8 +379,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (_step == 0) setState(() => _privacyMissing = !_privacy);
     if (!valid || (_step == 0 && !_privacy)) return;
 
-    if (_role == UserRole.vet && _step < 2) {
-      setState(() => _step++);
+    if (_role == UserRole.vet && _step == 0) {
+      setState(() => _step = 2);
+      return;
+    }
+
+    if (_role == UserRole.vet && _step == 2) {
+      if (!_hasRequiredDocuments) {
+        setState(() => _step = 3);
+        return;
+      }
+      setState(() => _consentMissing = !_consent);
+      if (_consent) setState(() => _step = 4);
+      return;
+    }
+
+    if (_role == UserRole.vet && _step == 3) {
+      await _chooseMissingDocument();
       return;
     }
 
@@ -391,13 +439,16 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     inProgress.set(true);
 
     try {
+      await _checkLicenseNumber();
       final existing = ref.read(currentUserProvider).value;
-      final userId = existing?.id ??
+      final userId =
+          existing?.id ??
           await controller.createVetAccount(
             fullName: _name.text.trim(),
             email: _email.text.trim(),
             phone: _phone.text.trim(),
             password: _password.text,
+            licenseNumber: _license.text.trim(),
           );
 
       await controller.submitVetApplication(
@@ -495,18 +546,20 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     ],
   );
 
-  Widget _professionalDetails() => Column(
+  Widget _professionalDetails({bool review = false}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        'Professional details',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 16),
+      if (!review) ...[
+        Text(
+          'Professional details',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 16),
+      ],
       AppTextField(
         label: 'Clinic / Practice name',
         controller: _clinic,
-        prefixIcon: Icons.local_hospital_outlined,
+        prefixIcon: review ? null : Icons.local_hospital_outlined,
         validator: (v) => Validators.required(v, 'Clinic name'),
       ),
       const SizedBox(height: 16),
@@ -514,14 +567,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         label: 'Veterinary degree',
         hint: 'e.g. DVM',
         controller: _degree,
-        prefixIcon: Icons.school_outlined,
+        prefixIcon: review ? null : Icons.school_outlined,
         validator: (v) => Validators.required(v, 'Degree'),
       ),
       const SizedBox(height: 16),
       AppTextField(
         label: 'University',
         controller: _university,
-        prefixIcon: Icons.account_balance_outlined,
+        prefixIcon: review ? null : Icons.account_balance_outlined,
         validator: (v) => Validators.required(v, 'University'),
       ),
       const SizedBox(height: 16),
@@ -530,21 +583,21 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         hint: 'e.g. 2022',
         controller: _graduationYear,
         keyboardType: TextInputType.number,
-        prefixIcon: Icons.calendar_today_outlined,
+        prefixIcon: review ? null : Icons.calendar_today_outlined,
         validator: _yearValidator,
       ),
       const SizedBox(height: 16),
       AppTextField(
         label: 'License / registration number',
         controller: _license,
-        prefixIcon: Icons.badge_outlined,
-        validator: (v) => Validators.required(v, 'License number'),
+        prefixIcon: review ? null : Icons.badge_outlined,
+        validator: _licenseValidator,
       ),
       const SizedBox(height: 16),
       AppTextField(
         label: 'License issuing authority',
         controller: _authority,
-        prefixIcon: Icons.verified_outlined,
+        prefixIcon: review ? null : Icons.verified_outlined,
         validator: (v) => Validators.required(v, 'Issuing authority'),
       ),
     ],
@@ -560,84 +613,157 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     return null;
   }
 
+  String? _licenseValidator(String? value) {
+    final required = Validators.required(value, 'License number');
+    if (required != null) return required;
+    final normalized = value!.trim().replaceAll(RegExp(r'[\s-]'), '');
+    if (normalized.length > 100 ||
+        !RegExp(r'[A-Za-z0-9]').hasMatch(normalized)) {
+      return 'Enter a valid registration number.';
+    }
+    return null;
+  }
+
+  String _documentLabel(String type) => switch (type) {
+    'license' => 'Veterinary license',
+    'clinic_registration' => 'Clinic registration',
+    _ => 'Veterinary degree',
+  };
+
+  Future<void> _editDocument(int index) async {
+    final document = _documents[index];
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final type in ['degree', 'license', 'clinic_registration'])
+              ListTile(
+                title: Text(_documentLabel(type)),
+                trailing: document.docType == type
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.pop(context, type),
+              ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: const Text('Remove document'),
+              onTap: () => Navigator.pop(context, 'remove'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    setState(() {
+      if (choice == 'remove') {
+        _documents.removeAt(index);
+      } else {
+        _documents[index] = _RegistrationDocument(
+          document.name,
+          document.bytes,
+          document.extension,
+          docType: choice,
+          recognizedText: document.recognizedText,
+        );
+        _fillDetailsFromDocument(document.recognizedText, choice);
+      }
+      if (_step == 3 && _hasRequiredDocuments) {
+        _step = _consent ? 4 : 2;
+      }
+    });
+  }
+
+  Widget _documentCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required VoidCallback onTap,
+    bool missing = false,
+  }) => Card(
+    elevation: 0,
+    margin: const EdgeInsets.only(bottom: 10),
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: Color(0xFFE2E9E3)),
+    ),
+    child: ListTile(
+      onTap: onTap,
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: missing ? const Color(0xFFF8DED8) : const Color(0xFFD5E9DF),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          icon,
+          color: missing ? AppColors.error : AuthPageStyle.green,
+        ),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      trailing: const Icon(Icons.chevron_right, color: AuthPageStyle.green),
+    ),
+  );
+
   Widget _documentsAndConsent() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        'Documents & consent',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      const SizedBox(height: 8),
-      Text(
-        'Upload your degree certificate and veterinary license (PDF, JPG or PNG; up to 5 MB each, 5 files max). Text will be read automatically. Review and correct the fields before submitting.',
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      const SizedBox(height: 16),
-      OutlinedButton.icon(
-        onPressed: _readingDocuments ? null : _pickDocuments,
-        icon: const Icon(Icons.upload_file),
-        label: Text(_readingDocuments ? 'Reading documents...' : 'Choose documents'),
+      Material(
+        color: const Color(0xFFD5E9DF),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: _readingDocuments ? null : () => _pickDocuments(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.upload_outlined,
+                  color: AuthPageStyle.green,
+                  size: 26,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _readingDocuments
+                      ? 'Reading documents...'
+                      : 'Choose documents',
+                  style: const TextStyle(
+                    color: AuthPageStyle.green,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'PDF, JPG or PNG · Up to 5 MB each',
+                  style: TextStyle(fontSize: 12, color: AuthPageStyle.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
       if (_readingDocuments) const LinearProgressIndicator(),
-      if (_ocrMessage != null) ...[
-        const SizedBox(height: 8),
-        Text(_ocrMessage!, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-      ],
-
+      const SizedBox(height: 18),
       for (final (index, document) in _documents.indexed)
-        ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.description_outlined),
-          title: Text(document.name),
-          subtitle: DropdownButton<String>(
-            value: document.docType,
-            isExpanded: true,
-            items: const [
-              DropdownMenuItem(
-                value: 'degree',
-                child: Text('Degree certificate'),
-              ),
-              DropdownMenuItem(
-                value: 'license',
-                child: Text('Veterinary license'),
-              ),
-              DropdownMenuItem(
-                value: 'clinic_registration',
-                child: Text('Clinic registration'),
-              ),
-            ],
-            onChanged: (value) {
-              if (value == null) return;
-              setState(() {
-                _documents[index] = _RegistrationDocument(
-                  document.name,
-                  document.bytes,
-                  document.extension,
-                  docType: value,
-                );
-              });
-            },
-          ),
-          trailing: IconButton(
-            tooltip: 'Remove ${document.name}',
-            icon: const Icon(Icons.close),
-            onPressed: () => setState(() {
-              _documents.removeAt(index);
-            }),
-          ),
+        _documentCard(
+          title: document.name,
+          subtitle: _documentLabel(document.docType),
+          icon: Icons.description_outlined,
+          onTap: () => _editDocument(index),
         ),
-      if (_documentsMissing)
-        const Text(
-          'Degree certificate and veterinary license are both required.',
-          style: TextStyle(color: AppColors.error, fontSize: 12.5),
+      if (_ocrMessage != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(_ocrMessage!, style: authBodyStyle),
         ),
-      const SizedBox(height: 12),
-      Text(
-        'Please review all extracted details. OCR can make mistakes and does not prove a document is genuine. Your application stays pending until an admin checks the original documents.',
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      const SizedBox(height: 12),
       CheckboxListTile(
         value: _consent,
         onChanged: (value) => setState(() {
@@ -647,16 +773,75 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: EdgeInsets.zero,
         title: const Text(
-          'I consent to secure storage and admin review of my registration documents.',
+          'I agree to share these documents with reviewers for verification.',
         ),
       ),
       if (_consentMissing)
         const Text(
           'Please accept to continue.',
-          style: TextStyle(color: AppColors.error, fontSize: 12.5),
+          style: TextStyle(color: AppColors.error),
         ),
     ],
   );
+
+  Widget _missingDocumentView() {
+    final types = _documents.map((document) => document.docType).toSet();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final type in ['degree', 'license'])
+          _documentCard(
+            title: types.contains(type)
+                ? _documentLabel(type)
+                : type == 'degree'
+                ? 'Add degree'
+                : 'Add registration',
+            subtitle: types.contains(type)
+                ? _documents
+                      .firstWhere((document) => document.docType == type)
+                      .name
+                : 'Choose a clear image or PDF',
+            icon: types.contains(type)
+                ? Icons.description_outlined
+                : Icons.upload_outlined,
+            missing: !types.contains(type),
+            onTap: () async {
+              if (types.contains(type)) {
+                final index = _documents.indexWhere(
+                  (document) => document.docType == type,
+                );
+                await _editDocument(index);
+              } else {
+                await _pickDocuments(requiredType: type);
+                if (mounted && _hasRequiredDocuments) {
+                  setState(() => _step = _consent ? 4 : 2);
+                }
+              }
+            },
+          ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8DED8),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.warning_amber_outlined, color: AppColors.error),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'A required document is missing. Your application has not been submitted.',
+                  style: TextStyle(color: AppColors.error, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _errorBanner() => AnimatedSize(
     duration: const Duration(milliseconds: 250),
@@ -665,14 +850,90 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     child: _error == null
         ? const SizedBox(width: double.infinity)
         : Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 12),
-      child: ErrorBanner.fromException(
-        _error!,
-        onClose: () => setState(() => _error = null),
-      ),
-    ),
+            padding: const EdgeInsets.only(top: 4, bottom: 12),
+            child: ErrorBanner.fromException(
+              _error!,
+              onClose: () => setState(() => _error = null),
+            ),
+          ),
   );
 
+  Widget _documentStage(bool loading) {
+    final title = switch (_step) {
+      2 => 'Supporting documents',
+      3 => 'Missing document',
+      _ => 'Check scanned details',
+    };
+    final label = _step == 4 ? 'DOCUMENT REVIEW / 03' : 'VETERINARIAN / 03';
+    final content = switch (_step) {
+      2 => _documentsAndConsent(),
+      3 => _missingDocumentView(),
+      _ => _professionalDetails(review: true),
+    };
+    return AuthPageLayout(
+      footer: [
+        AuthPrimaryButton(
+          label: loading
+              ? 'Submitting...'
+              : _step == 2
+              ? 'Review scanned details'
+              : _step == 3
+              ? 'Choose document'
+              : 'Confirm and submit',
+          onPressed: loading || _readingDocuments
+              ? null
+              : _step == 3
+              ? _chooseMissingDocument
+              : _submit,
+        ),
+        const SizedBox(height: 28),
+      ],
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: IconButton.filledTonal(
+            tooltip: 'Back',
+            onPressed: loading || _readingDocuments
+                ? null
+                : () async {
+                    if (_step == 2 && widget.vetApplicationOnly) {
+                      await ref.read(authRepositoryProvider).signOut();
+                    } else {
+                      setState(() => _step = _step == 2 ? 0 : 2);
+                    }
+                  },
+            style: IconButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AuthPageStyle.green,
+            ),
+            icon: const Icon(Icons.arrow_back, size: 20),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(title, style: authTitleStyle),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: AuthPageStyle.green,
+          ),
+        ),
+        if (_step == 4) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Review the details read from your documents and fill in anything missing.',
+            style: authBodyStyle,
+          ),
+        ],
+        const SizedBox(height: 24),
+        Form(key: _formKeys[_step], child: content),
+        _errorBanner(),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -696,7 +957,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           warning: !verify,
           title: verify ? 'Check your email' : 'Email already in use',
           message: verify
-              ? 'Use the verification link in your inbox, then return here to sign in.'
+              ? _role == UserRole.vet
+                    ? 'Verify your email, then sign in and complete your veterinary application. You will need to select your documents again.'
+                    : 'Use the verification link in your inbox, then return here to sign in.'
               : 'Try signing in or reset the password for your existing account.',
           buttonLabel: verify ? 'Back to sign in' : 'Sign in',
           onPressed: toSignIn,
@@ -711,12 +974,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     }
 
     final vet = _role == UserRole.vet;
-    final lastStep = !vet || _step == 2;
-    final screen = !vet || _step == 0
-        ? _personalDetails()
-        : _step == 1
-        ? _professionalDetails()
-        : _documentsAndConsent();
+    if (vet && _step >= 2) return _documentStage(loading);
+    final screen = _personalDetails();
 
     return AuthScaffold(
       isLoading: loading,
@@ -742,12 +1001,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   onPressed: loading
                       ? null
                       : () {
-                    if (vet && _step > _firstStep) {
-                      setState(() => _step--);
-                    } else {
-                      context.go(RouteNames.signIn);
-                    }
-                  },
+                          if (vet && _step > _firstStep) {
+                            setState(() => _step--);
+                          } else {
+                            context.go(RouteNames.signIn);
+                          }
+                        },
                 ),
               ),
             const SizedBox(height: 18),
@@ -768,17 +1027,16 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 onChanged: loading
                     ? (_) {}
                     : (role) => setState(() {
-                  _role = role;
-                  _step = 0;
-                }),
+                        _role = role;
+                        _step = 0;
+                      }),
               ),
               const SizedBox(height: 22),
             ],
             if (vet) ...[
-              LinearProgressIndicator(value: (_step + 1) / 3, color: green),
+              LinearProgressIndicator(value: 1 / 3, color: green),
               const SizedBox(height: 6),
-              Text('Step ${_step + 1} of 3',
-                  style: const TextStyle(fontSize: 11)),
+              Text('Step 1 of 3', style: const TextStyle(fontSize: 11)),
               const SizedBox(height: 14),
             ],
             screen,
@@ -790,9 +1048,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 onTap: loading
                     ? null
                     : () => setState(() {
-                  _privacy = !_privacy;
-                  _privacyMissing = false;
-                }),
+                        _privacy = !_privacy;
+                        _privacyMissing = false;
+                      }),
                 child: Semantics(
                   checked: _privacy,
                   child: Padding(
@@ -842,13 +1100,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 ),
               ),
               child: Text(
-                !vet
-                    ? 'Create owner account'
-                    : lastStep
-                    ? 'Submit for review'
-                    : _step == 0
-                    ? 'Next • Practice details'
-                    : 'Next',
+                !vet ? 'Create owner account' : 'Next • Supporting documents',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -860,12 +1112,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               onPressed: loading
                   ? null
                   : () {
-                if (widget.vetApplicationOnly) {
-                  ref.read(authRepositoryProvider).signOut();
-                } else {
-                  context.go(RouteNames.signIn);
-                }
-              },
+                      if (widget.vetApplicationOnly) {
+                        ref.read(authRepositoryProvider).signOut();
+                      } else {
+                        context.go(RouteNames.signIn);
+                      }
+                    },
               style: TextButton.styleFrom(foregroundColor: green),
               child: Text(
                 widget.vetApplicationOnly
@@ -882,5 +1134,4 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       ),
     );
   }
-
 }

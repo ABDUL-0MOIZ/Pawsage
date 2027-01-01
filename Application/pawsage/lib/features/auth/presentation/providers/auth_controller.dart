@@ -38,12 +38,17 @@ class AuthController extends AsyncNotifier<void> {
     required String email,
     required String phone,
     required String password,
+    required String licenseNumber,
   }) => _repo.createVetAccount(
     fullName: fullName,
     email: email,
     phone: phone,
     password: password,
+    licenseNumber: licenseNumber,
   );
+
+  Future<bool> isVetLicenseAvailable(String licenseNumber) =>
+      _repo.isVetLicenseAvailable(licenseNumber);
 
   Future<void> submitVetApplication({
     required String clinicName,
@@ -67,7 +72,8 @@ class AuthController extends AsyncNotifier<void> {
     required String userId,
     required String fileName,
     required Uint8List bytes,
-    required String contentType, required String docType,
+    required String contentType,
+    required String docType,
   }) => _repo.uploadVetDocument(
     userId: userId,
     fileName: fileName,

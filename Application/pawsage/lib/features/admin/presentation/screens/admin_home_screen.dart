@@ -60,7 +60,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
-  Future<void> review(Map<String, dynamic> vet, bool approve) async {
+  Future<void> review(Map<String, dynamic> vet, bool approve, {bool requestChanges = false}) async {
     final admin = ref.read(currentUserProvider).value;
     if (admin == null) return;
     String? reason;
@@ -69,11 +69,11 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
       reason = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Reject vet application'),
-          content: TextField(controller: controller, maxLines: 3, decoration: const InputDecoration(hintText: 'Reason for rejection', border: OutlineInputBorder())),
+          title: Text(requestChanges ? 'Request new documents' : 'Reject vet application'),
+          content: TextField(controller: controller, maxLines: 3, decoration: InputDecoration(hintText: requestChanges ? 'Tell the vet which documents need updating' : 'Reason for rejection', border: const OutlineInputBorder())),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Reject')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: Text(requestChanges ? 'Request changes' : 'Reject')),
           ],
         ),
       );
@@ -83,7 +83,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     setState(() => busy = true);
     try {
       await ref.read(supabaseProvider).from('vet_profiles').update({
-        'verification_status': approve ? 'approved' : 'rejected',
+        'verification_status': requestChanges ? 'pending' : approve ? 'approved' : 'rejected',
         'rejection_reason': approve ? null : reason,
         'reviewed_by': admin.id,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
@@ -92,7 +92,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
           .select('user_id')
           .single();
       await loadData();
-      if (mounted) message(approve ? 'Vet approved successfully.' : 'Application rejected.');
+      if (mounted) message(requestChanges ? 'Changes requested.' : approve ? 'Vet approved successfully.' : 'Application rejected.');
     } catch (e) {
       if (mounted) message('Could not update application: $e');
     } finally {
@@ -230,6 +230,8 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         detail('City', vet['clinic_city']),
         detail('Experience', vet['experience_years'] == null ? null : '${vet['experience_years']} years'),
         if (status == 'rejected') detail('Reason', vet['rejection_reason']),
+        if (status == 'pending' && vet['rejection_reason'] != null)
+          detail('Reviewer note', vet['rejection_reason']),
         const SizedBox(height: 10),
         Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(
           onPressed: () => showVetDetails(vet),
@@ -238,6 +240,11 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         )),
         if (pending) ...[
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: busy ? null : () => review(vet, false, requestChanges: true),
+            icon: const Icon(Icons.edit_document),
+            label: const Text('Request changes'),
+          ),
           Row(children: [
             Expanded(child: OutlinedButton(onPressed: busy ? null : () => review(vet, false), style: OutlinedButton.styleFrom(foregroundColor: AppColors.error), child: const Text('Reject'))),
             const SizedBox(width: 10),

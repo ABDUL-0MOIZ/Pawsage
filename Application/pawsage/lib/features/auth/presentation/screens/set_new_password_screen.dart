@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:pawsage/features/auth/presentation/screens/password_requirements.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_botton.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -28,6 +30,7 @@ class _SetNewPasswordScreenState extends ConsumerState<SetNewPasswordScreen> {
   final _confirm = TextEditingController();
 
   AppException? _error;
+  bool _passwordSaved = false;
 
   @override
   void dispose() {
@@ -37,6 +40,10 @@ class _SetNewPasswordScreenState extends ConsumerState<SetNewPasswordScreen> {
   }
 
   Future<void> _submit() async {
+    if (_passwordSaved) {
+      await _leave(passwordUpdated: true);
+      return;
+    }
     FocusScope.of(context).unfocus();
     if (_error != null) setState(() => _error = null);
     if (!_formKey.currentState!.validate()) return;
@@ -47,26 +54,40 @@ class _SetNewPasswordScreenState extends ConsumerState<SetNewPasswordScreen> {
     if (!mounted) return;
     if (ref.read(authControllerProvider).hasError) return;
 
-    final messenger = ScaffoldMessenger.of(context);
-    await _leave();
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Password updated. Please sign in with your new password.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    setState(() => _passwordSaved = true);
+    await _leave(passwordUpdated: true);
   }
 
   // Reset ka session khatam karke Sign In par bhejta hai.
   // Pehle signOut, phir flag false, warna router beech mein home khol deta hai.
-  Future<void> _leave() async {
+  Future<void> _leave({bool passwordUpdated = false}) async {
+    final recovery = ref.read(passwordRecoveryProvider.notifier);
     try {
       await ref.read(authRepositoryProvider).signOut();
-    } catch (_) {
-      // signOut fail ho to bhi recovery mode se nikal do
-    } finally {
-      ref.read(passwordRecoveryProvider.notifier).set(false);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = passwordUpdated
+              ? const AppException(
+                  'Password updated. Please try signing out again.',
+                )
+              : AppException.from(error),
+        );
+      }
+      return;
     }
+    if (!mounted) {
+      recovery.set(false);
+      return;
+    }
+    ref.invalidate(currentUserProvider);
+    await ref.read(currentUserProvider.future);
+    if (mounted) {
+      context.go(
+        passwordUpdated ? RouteNames.passwordUpdated : RouteNames.signIn,
+      );
+    }
+    recovery.set(false);
   }
 
   @override
@@ -110,7 +131,7 @@ class _SetNewPasswordScreenState extends ConsumerState<SetNewPasswordScreen> {
             const SizedBox(height: 6),
             Text(
               'Your new password must be different from previous passwords '
-                  'to ensure your pet records remain secure.',
+              'to ensure your pet records remain secure.',
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 24),
@@ -142,24 +163,24 @@ class _SetNewPasswordScreenState extends ConsumerState<SetNewPasswordScreen> {
               enabled: !loading,
               labelTrailing: matches
                   ? const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.check_circle,
-                    size: 16,
-                    color: AppColors.success,
-                  ),
-                  SizedBox(width: 4),
-                  Text(
-                    'Passwords match',
-                    style: TextStyle(
-                      color: AppColors.success,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              )
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.check_circle,
+                          size: 16,
+                          color: AppColors.success,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Passwords match',
+                          style: TextStyle(
+                            color: AppColors.success,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    )
                   : null,
               onChanged: (_) => setState(() {}),
               validator: Validators.confirmPassword(() => _password.text),
@@ -172,21 +193,25 @@ class _SetNewPasswordScreenState extends ConsumerState<SetNewPasswordScreen> {
               child: _error == null
                   ? const SizedBox(width: double.infinity)
                   : Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: ErrorBanner.fromException(
-                  _error!,
-                  onClose: () => setState(() => _error = null),
-                ),
-              ),
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ErrorBanner.fromException(
+                        _error!,
+                        onClose: () => setState(() => _error = null),
+                      ),
+                    ),
             ),
             AppButton(
-              label: 'Save New Password',
+              label: _passwordSaved
+                  ? 'Continue to Sign In'
+                  : 'Save New Password',
               icon: Icons.arrow_forward,
               onPressed: _submit,
             ),
             const SizedBox(height: 8),
             TextButton.icon(
-              onPressed: loading ? null : _leave,
+              onPressed: loading
+                  ? null
+                  : () => _leave(passwordUpdated: _passwordSaved),
               icon: const Icon(Icons.arrow_back, size: 18),
               label: const Text('Return to Sign In'),
             ),

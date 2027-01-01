@@ -9,6 +9,8 @@ class AppUser {
     required this.role,
     this.phone,
     this.vetStatus,
+    this.vetReviewNote,
+    this.vetReviewedAt,
     this.hasVetApplication = false,
     this.accountStatus = 'active',
   });
@@ -19,6 +21,8 @@ class AppUser {
   final String? phone;
   final UserRole role;
   final VerificationStatus? vetStatus;
+  final String? vetReviewNote;
+  final DateTime? vetReviewedAt;
   final bool hasVetApplication;
   final String accountStatus;
 

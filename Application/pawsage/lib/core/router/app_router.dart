@@ -1,5 +1,3 @@
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,11 +7,14 @@ import '../../features/auth/domain/entities/app_user.dart';
 import '../../features/auth/domain/entities/user_role.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../../features/auth/presentation/screens/password_updated_screen.dart';
 import '../../features/auth/presentation/screens/set_new_password_screen.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
+import '../../features/auth/presentation/screens/signed_out_screen.dart';
 import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/vet_verification_pending_screen.dart';
+import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/owner_home/presentation/screens/owner_home_screen.dart';
 
 import '../../features/vaccination/domain/entities/vaccination_pet.dart';
@@ -49,7 +50,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   // Auth state badle to router redirect dobara chalata hai.
   final refresh = ValueNotifier<int>(0);
 
-  ref.listen(currentUserProvider, (_, _) => refresh.value++);
+  var hadSignedInUser = false;
+  var showSignedOut = false;
+  ref.listen(currentUserProvider, (_, next) {
+    if (next.hasValue && !next.isLoading) {
+      if (next.value != null) {
+        hadSignedInUser = true;
+        showSignedOut = false;
+      } else if (hadSignedInUser) {
+        hadSignedInUser = false;
+        showSignedOut = !ref.read(passwordRecoveryProvider);
+      }
+    }
+    refresh.value++;
+  });
   ref.onDispose(refresh.dispose);
 
   ref.listen(passwordRecoveryProvider, (_, _) => refresh.value++);
@@ -57,11 +71,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final recoverySub = ref
       .read(authRepositoryProvider)
       .passwordRecoveryRequests
-      .listen(
-        (_) => ref
-        .read(passwordRecoveryProvider.notifier)
-        .set(true),
-  );
+      .listen((_) => ref.read(passwordRecoveryProvider.notifier).set(true));
 
   ref.onDispose(recoverySub.cancel);
 
@@ -70,7 +80,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
     // Password recovery flow.
     if (ref.read(passwordRecoveryProvider)) {
-      return loc == RouteNames.setNewPassword
+      return loc == RouteNames.setNewPassword ||
+              loc == RouteNames.passwordUpdated
           ? null
           : RouteNames.setNewPassword;
     }
@@ -82,9 +93,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     final auth = ref.read(currentUserProvider);
 
     if (auth.isLoading) {
-      return loc == RouteNames.splash
-          ? null
-          : RouteNames.splash;
+      return loc == RouteNames.splash ? null : RouteNames.splash;
     }
 
     final user = auth.value;
@@ -92,6 +101,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
     // Signed out.
     if (user == null) {
+      if (showSignedOut) {
+        showSignedOut = false;
+        return loc == RouteNames.signedOut ? null : RouteNames.signedOut;
+      }
+      if (loc == RouteNames.splash) return RouteNames.welcome;
       return isPublic ? null : RouteNames.signIn;
     }
 
@@ -110,14 +124,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     // Role-based route protection.
     switch (user.role) {
       case UserRole.owner:
-        return loc.startsWith(RouteNames.ownerHome)
-            ? null
-            : home;
+        return loc.startsWith(RouteNames.ownerHome) ? null : home;
 
       case UserRole.admin:
-        return loc.startsWith(RouteNames.adminHome)
-            ? null
-            : home;
+        return loc.startsWith(RouteNames.adminHome) ? null : home;
 
       case UserRole.vet:
         if (!user.hasVetApplication) {
@@ -130,13 +140,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return home;
         }
 
-        if (!user.isApprovedVet &&
-            loc != RouteNames.vetVerification) {
+        if (!user.isApprovedVet && loc != RouteNames.vetVerification) {
           return home;
         }
 
-        if (user.isApprovedVet &&
-            loc == RouteNames.vetVerification) {
+        if (user.isApprovedVet && loc == RouteNames.vetVerification) {
           return home;
         }
 
@@ -151,20 +159,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: redirect,
 
     routes: [
-      GoRoute(
-        path: RouteNames.splash,
-        builder: (_, _) => const SplashScreen(),
-      ),
+      GoRoute(path: RouteNames.splash, builder: (_, _) => const SplashScreen()),
 
       GoRoute(
-        path: RouteNames.signIn,
-        builder: (_, _) => const SignInScreen(),
+        path: RouteNames.welcome,
+        builder: (_, _) => const WelcomeScreen(),
       ),
-
       GoRoute(
-        path: RouteNames.signUp,
-        builder: (_, _) => const SignUpScreen(),
+        path: RouteNames.signedOut,
+        builder: (_, _) => const SignedOutScreen(),
       ),
+      GoRoute(path: RouteNames.signIn, builder: (_, _) => const SignInScreen()),
+
+      GoRoute(path: RouteNames.signUp, builder: (_, _) => const SignUpScreen()),
 
       GoRoute(
         path: RouteNames.forgotPassword,
@@ -174,6 +181,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.setNewPassword,
         builder: (_, _) => const SetNewPasswordScreen(),
+      ),
+
+      GoRoute(
+        path: RouteNames.passwordUpdated,
+        builder: (_, _) => const PasswordUpdatedScreen(),
       ),
 
       GoRoute(
@@ -195,9 +207,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, state) {
           final pet = state.extra as VaccinationPet;
 
-          return VaccinationScheduleScreen(
-            pet: pet,
-          );
+          return VaccinationScheduleScreen(pet: pet);
         },
       ),
 
@@ -208,14 +218,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       GoRoute(
         path: RouteNames.vetRegistration,
-        builder: (_, _) =>
-        const SignUpScreen(vetApplicationOnly: true),
+        builder: (_, _) => const SignUpScreen(vetApplicationOnly: true),
       ),
 
       GoRoute(
         path: RouteNames.vetVerification,
-        builder: (_, _) =>
-        const VetVerificationPendingScreen(),
+        builder: (_, _) => const VetVerificationPendingScreen(),
       ),
 
       GoRoute(
