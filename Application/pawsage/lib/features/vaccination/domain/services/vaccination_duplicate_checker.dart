@@ -20,7 +20,7 @@ class VaccinationDuplicateChecker {
   }
 
   static String _normalize(String value) =>
-      value.trim().replaceAll(RegExp(r'\\s+'), ' ').toLowerCase();
+      value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
   static bool _sameCalendarDay(DateTime first, DateTime second) =>
       first.year == second.year &&
